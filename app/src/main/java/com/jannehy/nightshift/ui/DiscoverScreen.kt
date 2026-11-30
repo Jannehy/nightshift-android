@@ -12,6 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,6 +107,7 @@ private fun logLine(context: Context, entry: kotlinx.serialization.json.JsonElem
 @Composable
 fun DiscoverScreen(session: Session) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var account by remember { mutableStateOf<String?>(null) }
     var profile by remember { mutableStateOf<DiscoverProfile?>(null) }
@@ -260,6 +265,7 @@ fun DiscoverScreen(session: Session) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = {
+                    focusManager.clearFocus()
                     scope.launch {
                         runCatching { session.api?.saveDiscoverRules(rules, account) }
                             .onSuccess { rules = it ?: rules; rulesSaved = true }
@@ -503,6 +509,7 @@ private fun PlaylistsSection(
     onDelete: (DiscoverPlaylist) -> Unit,
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     var kind by remember { mutableStateOf<DiscoverKind?>(null) }
     var genre by remember { mutableStateOf(profile.splitFamilies.firstOrNull()?.family ?: "") }
     var prompt by remember { mutableStateOf("") }
@@ -551,6 +558,9 @@ private fun PlaylistsSection(
             if (k == DiscoverKind.PROMPT) {
                 OutlinedTextField(prompt, { prompt = it.take(300) },
                     placeholder = { Text(stringResource(R.string.disc_prompt_ph)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth())
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -566,7 +576,10 @@ private fun PlaylistsSection(
                 schedule = it
             }
             Button(
-                onClick = { onCreate(k, genre, prompt, size, schedule) },
+                onClick = {
+                    focusManager.clearFocus()
+                    onCreate(k, genre, prompt, size, schedule)
+                },
                 enabled = (!k.needsAi || profile.ai) &&
                     (k != DiscoverKind.PROMPT || prompt.isNotBlank()),
                 modifier = Modifier.fillMaxWidth(),
