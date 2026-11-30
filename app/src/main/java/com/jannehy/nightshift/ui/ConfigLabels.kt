@@ -1,0 +1,87 @@
+package com.jannehy.nightshift.ui
+
+import com.jannehy.nightshift.R
+
+/** Labels and hints for the server settings, the same texts the web settings
+ *  page uses. Keys the table does not know fall back to the key itself. */
+object ConfigLabels {
+    val sections: Map<String, Int> = mapOf(
+        "server" to R.string.cfg_section_server,
+        "library" to R.string.cfg_section_library,
+        "downloads" to R.string.cfg_section_downloads,
+        "nightly" to R.string.cfg_section_nightly,
+        "sync" to R.string.cfg_section_sync,
+        "beets" to R.string.cfg_section_beets,
+        "navidrome" to R.string.cfg_section_navidrome,
+        "ai" to R.string.cfg_section_ai,
+        "discover" to R.string.cfg_section_discover,
+        "notifications" to R.string.cfg_section_notifications,
+        "logging" to R.string.cfg_section_logging,
+    )
+
+    val fields: Map<String, Int> = mapOf(
+        "server.host" to R.string.cfg_server_host,
+        "server.language" to R.string.cfg_server_language,
+        "server.port" to R.string.cfg_server_port,
+        "server.theme" to R.string.cfg_server_theme,
+        "library.music_root" to R.string.cfg_library_music_root,
+        "library.spotify_dir" to R.string.cfg_library_spotify_dir,
+        "library.soundcloud_dir" to R.string.cfg_library_soundcloud_dir,
+        "library.youtube_dir" to R.string.cfg_library_youtube_dir,
+        "library.spotify_output_template" to R.string.cfg_library_spotify_output_template,
+        "downloads.spotify_format" to R.string.cfg_downloads_spotify_format,
+        "downloads.spotify_bitrate" to R.string.cfg_downloads_spotify_bitrate,
+        "downloads.spotify_threads" to R.string.cfg_downloads_spotify_threads,
+        "downloads.max_attempts" to R.string.cfg_downloads_max_attempts,
+        "downloads.retry_wait_seconds" to R.string.cfg_downloads_retry_wait_seconds,
+        "downloads.youtube_cookie_file" to R.string.cfg_downloads_youtube_cookie_file,
+        "downloads.soundcloud_cookie_file" to R.string.cfg_downloads_soundcloud_cookie_file,
+        "nightly.schedule" to R.string.cfg_nightly_schedule,
+        "nightly.sync_timeout_seconds" to R.string.cfg_nightly_sync_timeout_seconds,
+        "nightly.max_attempts" to R.string.cfg_nightly_max_attempts,
+        "nightly.fetch_lyrics" to R.string.cfg_nightly_fetch_lyrics,
+        "nightly.keep_removed_tracks" to R.string.cfg_nightly_keep_removed_tracks,
+        "nightly.spotdl_sync_dir" to R.string.cfg_nightly_spotdl_sync_dir,
+        "sync.enabled" to R.string.cfg_sync_enabled,
+        "sync.registry_file" to R.string.cfg_sync_registry_file,
+        "beets.enabled" to R.string.cfg_beets_enabled,
+        "beets.config_file" to R.string.cfg_beets_config_file,
+        "navidrome.enabled" to R.string.cfg_navidrome_enabled,
+        "navidrome.url" to R.string.cfg_navidrome_url,
+        "navidrome.username" to R.string.cfg_navidrome_username,
+        "navidrome.password" to R.string.cfg_navidrome_password,
+        "navidrome.default_public" to R.string.cfg_navidrome_default_public,
+        "navidrome.import_retries" to R.string.cfg_navidrome_import_retries,
+        "navidrome.import_retry_delay" to R.string.cfg_navidrome_import_retry_delay,
+        "ai.enabled" to R.string.cfg_ai_enabled,
+        "ai.api_key" to R.string.cfg_ai_api_key,
+        "ai.api_key_file" to R.string.cfg_ai_api_key_file,
+        "ai.model" to R.string.cfg_ai_model,
+        "discover.navidrome_db" to R.string.cfg_discover_navidrome_db,
+        "discover.allow_users" to R.string.cfg_discover_allow_users,
+        "discover.max_songs_user" to R.string.cfg_discover_max_songs_user,
+        "notifications.ntfy_url" to R.string.cfg_notifications_ntfy_url,
+        "notifications.ntfy_token" to R.string.cfg_notifications_ntfy_token,
+        "notifications.notify_cookies" to R.string.cfg_notifications_notify_cookies,
+        "notifications.cookie_warn_days" to R.string.cfg_notifications_cookie_warn_days,
+        "logging.dir" to R.string.cfg_logging_dir,
+    )
+
+    val hints: Map<String, Int> = mapOf(
+        "library.music_root" to R.string.cfg_hint_library_music_root,
+        "downloads.youtube_cookie_file" to R.string.cfg_hint_downloads_youtube_cookie_file,
+        "downloads.soundcloud_cookie_file" to R.string.cfg_hint_downloads_soundcloud_cookie_file,
+        "nightly.schedule" to R.string.cfg_hint_nightly_schedule,
+        "nightly.keep_removed_tracks" to R.string.cfg_hint_nightly_keep_removed_tracks,
+        "navidrome.import_retries" to R.string.cfg_hint_navidrome_import_retries,
+        "ai.enabled" to R.string.cfg_hint_ai_enabled,
+        "ai.api_key" to R.string.cfg_hint_ai_api_key,
+        "ai.api_key_file" to R.string.cfg_hint_ai_api_key_file,
+        "ai.model" to R.string.cfg_hint_ai_model,
+        "discover.navidrome_db" to R.string.cfg_hint_discover_navidrome_db,
+        "discover.allow_users" to R.string.cfg_hint_discover_allow_users,
+        "discover.max_songs_user" to R.string.cfg_hint_discover_max_songs_user,
+        "notifications.ntfy_url" to R.string.cfg_hint_notifications_ntfy_url,
+        "notifications.cookie_warn_days" to R.string.cfg_hint_notifications_cookie_warn_days,
+    )
+}

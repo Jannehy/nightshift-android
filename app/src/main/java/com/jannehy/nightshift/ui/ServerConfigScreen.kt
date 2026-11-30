@@ -42,7 +42,10 @@ private data class Field(
     val isNumeric: Boolean
         get() = !original.isString && original.booleanOrNull == null
 
-    val label: String get() = key.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    /** Same texts as the web settings page; unknown keys show the key itself. */
+    val labelRes: Int? get() = ConfigLabels.fields["$section.$key"]
+    val hintRes: Int? get() = ConfigLabels.hints["$section.$key"]
+    val fallbackLabel: String get() = key.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     val isChanged: Boolean get() = when {
         isBool -> flag != (original.booleanOrNull ?: false)
@@ -122,8 +125,8 @@ fun ServerConfigScreen(session: Session, onDismiss: () -> Unit) {
                 fields.forEach { field ->
                     if (field.section != currentSection) {
                         currentSection = field.section
-                        Text(if (field.section == "ai") "AI (Claude)"
-                             else field.section.replaceFirstChar { it.uppercase() },
+                        Text(ConfigLabels.sections[field.section]?.let { stringResource(it) }
+                             ?: field.section.replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
@@ -183,10 +186,18 @@ fun ServerConfigScreen(session: Session, onDismiss: () -> Unit) {
 
 @Composable
 private fun FieldRow(field: Field, onChange: () -> Unit) {
+    val label = field.labelRes?.let { stringResource(it) } ?: field.fallbackLabel
+    val hint = field.hintRes?.let { stringResource(it) }
     if (field.isBool) {
         var checked by remember { mutableStateOf(field.flag) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(field.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyMedium)
+                hint?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Switch(checked = checked, onCheckedChange = {
                 checked = it; field.flag = it; onChange()
             })
@@ -196,7 +207,8 @@ private fun FieldRow(field: Field, onChange: () -> Unit) {
         OutlinedTextField(
             value = value,
             onValueChange = { value = it; field.text = it; onChange() },
-            label = { Text(field.label) },
+            label = { Text(label) },
+            supportingText = hint?.let { { Text(it) } },
             placeholder = if (field.hasStoredSecret) {
                 { Text(stringResource(R.string.unchanged)) }
             } else null,
