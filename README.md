@@ -15,23 +15,23 @@ music library, from your pocket.
 
 | Screen | What you get |
 |---|---|
-| **Downloads** | Paste a Spotify, SoundCloud or YouTube link, pick a Navidrome owner, mark it for nightly sync, and watch the download live |
+| **Downloads** | Paste a Spotify, SoundCloud or YouTube link and watch the download live. For playlist links you can pick a Navidrome owner and mark it for nightly sync. The nightly job sits on the same page: schedule in plain language, a manual run, its own log. A second bar follows a Discover run as a whole |
 | **Search** | The iTunes catalog as an artwork grid with 30-second previews — one tap pulls a track or a whole album into your library |
-| **Sync** | Every playlist the nightly job keeps up to date, grouped by source; admins set owner and visibility |
-| **Nightly** | The schedule in plain language, a manual run, and its own live log |
+| **Discover** | Your listening profile from Navidrome, rules for Claude, growing the library by any number of songs, and AI playlists that refresh weekly or monthly (needs server 2.0) |
+| **Playlists** | The playlists the nightly job keeps in sync and, for admins, every playlist in Navidrome: public or private in one tap, rename, change owner, delete |
 | **Settings** | Account and password, user management, the full server configuration, accent colour |
 
-German and English, following the device language. The accent colour has eight
-presets, defaulting to the web UI's own orange — bright on dark backgrounds,
+English, German, Spanish, French, Japanese, Polish and Russian, following the
+device language. The accent colour has eight presets, defaulting to the web UI's own orange — bright on dark backgrounds,
 deeper on light ones, the same two tones the day and night themes use.
 
 ## What you need
 
 - A phone with **Android 8.0** (API 26) or newer
 - A **Nightshift server** you can reach from the phone — on your home network or
-  through a VPN such as Tailscale or WireGuard. Version **1.3 or newer** is
-  recommended: from that release the download log is per user, so you no longer
-  watch someone else's run.
+  through a VPN such as Tailscale or WireGuard. Version **2.0 or newer** for
+  Discover; everything else works from 1.3, which made the download log per
+  user.
 
 ## Installing
 
