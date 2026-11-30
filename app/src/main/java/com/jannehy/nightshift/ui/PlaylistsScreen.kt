@@ -167,9 +167,17 @@ private fun NavidromePlaylists(session: Session) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Switch(checked = pl.isPublic, onCheckedChange = { value ->
-                                scope.launch { update(pl, mapOf("public" to value)) }
-                            })
+                            // The state under the switch says what the switch is for.
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Switch(checked = pl.isPublic, onCheckedChange = { value ->
+                                    scope.launch { update(pl, mapOf("public" to value)) }
+                                })
+                                Text(stringResource(if (pl.isPublic) R.string.visibility_public
+                                                    else R.string.visibility_private),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (pl.isPublic) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
