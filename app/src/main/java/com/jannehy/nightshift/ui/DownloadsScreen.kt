@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 private val SUPPORTED = listOf("spotify.com", "soundcloud.com", "youtube.com", "youtu.be")
 
 @Composable
-fun DownloadsScreen(session: Session, monitor: JobMonitor) {
+fun DownloadsScreen(session: Session, monitor: JobMonitor, nightly: JobMonitor) {
     var link by remember { mutableStateOf("") }
     var keepInSync by remember { mutableStateOf(false) }
     var ownerId by remember { mutableStateOf<String?>(null) }
@@ -56,6 +56,20 @@ fun DownloadsScreen(session: Session, monitor: JobMonitor) {
     }
 
     val supported = SUPPORTED.any { link.lowercase().contains(it) }
+    // Only a playlist can be kept in sync or handed to someone; for an album
+    // or a single track both controls were just noise. Same test as the web.
+    val isPlaylist = isPlaylistLink(link)
+    val runs by rememberDiscoverRuns(session)
+
+    // Discover queues one job per package: look out for the next one instead
+    // of keeping "Done" on screen.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(5_000)
+            monitor.pickUpNext()
+            nightly.pickUpNext()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -100,7 +114,7 @@ fun DownloadsScreen(session: Session, monitor: JobMonitor) {
                     color = MaterialTheme.colorScheme.error)
             }
 
-            if (session.syncEnabled) {
+            if (session.syncEnabled && isPlaylist) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.keep_in_sync))
@@ -112,15 +126,15 @@ fun DownloadsScreen(session: Session, monitor: JobMonitor) {
                 }
             }
 
-            if (session.navidromeEnabled && ndUsers.isNotEmpty()) {
+            if (session.navidromeEnabled && isPlaylist && ndUsers.isNotEmpty()) {
                 OwnerPicker(ndUsers, ownerId) { ownerId = it }
             }
 
             Button(
                 onClick = {
                     val target = link.trim()
-                    val owner = ownerId
-                    val sync = keepInSync && session.syncEnabled
+                    val owner = if (isPlaylist) ownerId else null
+                    val sync = keepInSync && session.syncEnabled && isPlaylist
                     monitor.start {
                         session.api!!.startDownload(target, owner, sync)
                     }
@@ -130,6 +144,8 @@ fun DownloadsScreen(session: Session, monitor: JobMonitor) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.start_download)) }
         }
+
+        DiscoverRunsCard(runs)
 
         if (monitor.state != JobMonitor.State.Idle || monitor.lines.isNotEmpty()) {
             SectionCard {
@@ -141,6 +157,8 @@ fun DownloadsScreen(session: Session, monitor: JobMonitor) {
         monitor.errorMessage?.let {
             ErrorBanner(it) { monitor.errorMessage = null }
         }
+
+        NightlyCard(session, nightly)
     }
 }
 
@@ -168,6 +186,14 @@ private fun OwnerPicker(users: List<NavidromeUser>, selected: String?, onSelect:
             }
         }
     }
+}
+
+/** The web page's test. A SoundCloud short link could be anything, so it
+ *  counts as a playlist to be safe. */
+private fun isPlaylistLink(link: String): Boolean {
+    val text = link.lowercase()
+    return text.contains("playlist") || text.contains("/sets/") ||
+        Regex("""[?&]list=""").containsMatchIn(text) || text.contains("on.soundcloud.com")
 }
 
 private fun clipboardText(context: Context): String? {

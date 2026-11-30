@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 /** Playlists the nightly job keeps up to date – the sync registry plus
  *  spotDL's own sync files. */
 @Composable
-fun SyncScreen(session: Session) {
+fun SyncScreen(session: Session, showTitle: Boolean = true) {
     var items by remember { mutableStateOf<List<SyncItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -44,7 +44,7 @@ fun SyncScreen(session: Session) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.tab_sync),
+            Text(if (showTitle) stringResource(R.string.tab_sync) else "",
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f))
             IconButton(onClick = { scope.launch { load() } }) {

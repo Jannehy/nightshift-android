@@ -194,14 +194,18 @@ private fun PasswordDialog(session: Session, username: String?, onDismiss: () ->
 @Composable
 private fun UsersDialog(session: Session, onDismiss: () -> Unit) {
     var users by remember { mutableStateOf<List<NightshiftUser>>(emptyList()) }
+    var accounts by remember { mutableStateOf<List<String>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var passwordFor by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     suspend fun load() {
-        runCatching { session.api?.users() }
-            .onSuccess { users = it.orEmpty() }
+        runCatching { session.api?.usersWithAccounts() }
+            .onSuccess {
+                users = it?.users.orEmpty()
+                accounts = it?.navidromeAccounts.orEmpty()
+            }
             .onFailure { error = it.message }
     }
 
@@ -221,6 +225,15 @@ private fun UsersDialog(session: Session, onDismiss: () -> Unit) {
                                 if (user.isAdmin) R.string.administrator else R.string.user),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (accounts.isNotEmpty()) {
+                                NavidromeAccountPicker(user, accounts) { account ->
+                                    scope.launch {
+                                        runCatching {
+                                            session.api?.setNavidromeAccount(user.username, account)
+                                        }.onSuccess { load() }.onFailure { error = it.message }
+                                    }
+                                }
+                            }
                         }
                         TextButton(onClick = { passwordFor = user.username }) {
                             Text(stringResource(R.string.change_password))
@@ -252,6 +265,29 @@ private fun UsersDialog(session: Session, onDismiss: () -> Unit) {
 
     passwordFor?.let { target ->
         PasswordDialog(session, target) { passwordFor = null }
+    }
+}
+
+/** The Navidrome account Discover uses for a login: the one of the same name
+ *  unless an admin picks another. */
+@Composable
+private fun NavidromeAccountPicker(user: NightshiftUser, accounts: List<String>,
+                                   onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val same = accounts.firstOrNull { it.equals(user.username, ignoreCase = true) }
+    val automatic = same?.let { stringResource(R.string.nd_auto, it) }
+        ?: stringResource(R.string.nd_none)
+    Box {
+        TextButton(onClick = { open = true }, contentPadding = PaddingValues(0.dp)) {
+            Text("Navidrome: " + user.navidromeUser.ifEmpty { automatic },
+                style = MaterialTheme.typography.bodySmall)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(automatic) }, onClick = { open = false; onPick("") })
+            accounts.forEach { name ->
+                DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(name) })
+            }
+        }
     }
 }
 

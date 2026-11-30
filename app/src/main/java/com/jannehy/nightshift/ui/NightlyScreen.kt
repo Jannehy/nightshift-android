@@ -1,8 +1,6 @@
 package com.jannehy.nightshift.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PlayArrow
@@ -16,49 +14,41 @@ import com.jannehy.nightshift.R
 import com.jannehy.nightshift.core.JobMonitor
 import com.jannehy.nightshift.core.Session
 
+/**
+ * The nightly sync as a card on the download screen, like on the web: the
+ * schedule, a button to run it now, and its own log while it runs. It used to
+ * be a tab; Discover and the playlist manager needed the room.
+ */
 @Composable
-fun NightlyScreen(session: Session, monitor: JobMonitor) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.tab_nightly), style = MaterialTheme.typography.headlineSmall)
-
-        SectionCard {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.NightsStay, null, tint = MaterialTheme.colorScheme.primary)
-                Column {
-                    Text(stringResource(R.string.scheduled),
-                        style = MaterialTheme.typography.titleSmall)
-                    Text(scheduleText(session.me?.nightlySchedule),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+fun NightlyCard(session: Session, monitor: JobMonitor) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Default.NightsStay, null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.nightly_sync),
+                    style = MaterialTheme.typography.titleSmall)
+                Text(scheduleText(session.me?.nightlySchedule),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(stringResource(R.string.nightly_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(
+            OutlinedButton(
                 onClick = { monitor.start { session.api!!.startNightly() } },
                 enabled = !monitor.state.isBusy,
-                modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.run_now))
             }
         }
+        Text(stringResource(R.string.nightly_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        if (monitor.state != JobMonitor.State.Idle || monitor.lines.isNotEmpty()) {
-            SectionCard {
-                JobStatusView(monitor)
-                ConsoleView(monitor.lines, isRunning = monitor.state.isBusy,
-                    height = 320.dp)
-            }
+        if (monitor.state.isBusy || monitor.lines.isNotEmpty()) {
+            HorizontalDivider()
+            JobStatusView(monitor)
+            ConsoleView(monitor.lines, isRunning = monitor.state.isBusy, height = 320.dp)
         }
 
         monitor.errorMessage?.let { ErrorBanner(it) { monitor.errorMessage = null } }

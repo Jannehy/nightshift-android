@@ -38,6 +38,7 @@ class Session(context: Context) {
     val isAdmin: Boolean get() = me?.isAdmin == true
     val syncEnabled: Boolean get() = me?.syncEnabled == true
     val navidromeEnabled: Boolean get() = me?.navidromeEnabled == true
+    val discoverAllowed: Boolean get() = me?.discoverAllowed == true
 
     fun setAccent(hex: String) {
         accentHex = hex

@@ -30,8 +30,14 @@ private data class Field(
 ) {
     val isBool: Boolean get() = original.booleanOrNull != null && !original.isString
 
-    /** The server replaces stored secrets with a sentinel instead of shipping them. */
-    val isSecret: Boolean get() = original.isString && original.content == "__SET__"
+    /** The server replaces stored secrets with a sentinel instead of shipping
+     *  them. An empty key or password is still one: typed in the clear it
+     *  would sit on the screen for anyone looking over a shoulder. */
+    val isSecret: Boolean
+        get() = original.isString &&
+            (original.content == "__SET__" || key in setOf("password", "api_key", "ntfy_token"))
+
+    val hasStoredSecret: Boolean get() = original.isString && original.content == "__SET__"
 
     val isNumeric: Boolean
         get() = !original.isString && original.booleanOrNull == null
@@ -59,7 +65,8 @@ private data class Field(
 
 /** Order the web settings page uses; unknown sections follow alphabetically. */
 private val SECTION_ORDER = listOf("server", "library", "downloads", "nightly",
-                                   "sync", "navidrome", "beets", "logging")
+                                   "sync", "navidrome", "beets", "ai", "discover",
+                                   "notifications", "logging")
 
 @Composable
 fun ServerConfigScreen(session: Session, onDismiss: () -> Unit) {
@@ -115,7 +122,8 @@ fun ServerConfigScreen(session: Session, onDismiss: () -> Unit) {
                 fields.forEach { field ->
                     if (field.section != currentSection) {
                         currentSection = field.section
-                        Text(field.section.replaceFirstChar { it.uppercase() },
+                        Text(if (field.section == "ai") "AI (Claude)"
+                             else field.section.replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
@@ -189,7 +197,7 @@ private fun FieldRow(field: Field, onChange: () -> Unit) {
             value = value,
             onValueChange = { value = it; field.text = it; onChange() },
             label = { Text(field.label) },
-            placeholder = if (field.isSecret) {
+            placeholder = if (field.hasStoredSecret) {
                 { Text(stringResource(R.string.unchanged)) }
             } else null,
             singleLine = true,

@@ -4,7 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class NightshiftUser(val username: String, val role: String = "user") {
+data class NightshiftUser(
+    val username: String,
+    val role: String = "user",
+    /** The Navidrome account an admin picked for this login (server 2.0);
+     *  empty means "the one with the same name". */
+    @SerialName("navidrome_user") val navidromeUser: String = "",
+) {
     val isAdmin: Boolean get() = role == "admin"
 }
 
@@ -15,6 +21,9 @@ data class MeInfo(
     @SerialName("is_admin") val isAdmin: Boolean = false,
     @SerialName("sync_enabled") val syncEnabled: Boolean = false,
     @SerialName("navidrome_enabled") val navidromeEnabled: Boolean = false,
+    /** Nightshift 2.0: admins always, users when an admin allowed it. Older
+     *  servers leave it out and have no Discover page. */
+    @SerialName("discover_allowed") val discoverAllowed: Boolean = false,
     @SerialName("nightly_schedule") val nightlySchedule: String? = null,
 )
 
@@ -65,6 +74,10 @@ data class JobEvent(
     val total: Int? = null,
     val track: String? = null,
     @SerialName("total_tracks") val totalTracks: Int? = null,
+    /** A finished Discover playlist names itself, so the app can say it in
+     *  its own language instead of the server's English message. */
+    val title: String? = null,
+    val count: Int? = null,
 ) {
     val isTerminal: Boolean get() = type == "done" || type == "error"
 
@@ -196,7 +209,11 @@ data class NavidromeUsersResponse(
 )
 
 @Serializable
-data class UsersResponse(val users: List<NightshiftUser> = emptyList())
+data class UsersResponse(
+    val users: List<NightshiftUser> = emptyList(),
+    /** Navidrome accounts Discover can work with (server 2.0, admins). */
+    @SerialName("navidrome_accounts") val navidromeAccounts: List<String> = emptyList(),
+)
 
 /**
  * How a cookie file is doing.
@@ -223,3 +240,172 @@ data class CookieStatus(
 
 @Serializable
 data class CookieStatusResponse(val cookies: List<CookieStatus> = emptyList())
+
+// ------------------------------------------------------------ Discover (2.0)
+
+@Serializable
+data class FamilyShare(
+    val family: String,
+    val plays: Int = 0,
+    val share: Double = 0.0,
+    val artists: List<String> = emptyList(),
+)
+
+/** `/api/discover/profile` – the listening profile plus what the page needs. */
+@Serializable
+data class DiscoverProfile(
+    val user: String,
+    val profile: List<FamilyShare> = emptyList(),
+    val songs: Int = 0,
+    val untagged: Int = 0,
+    val users: List<String> = emptyList(),
+    @SerialName("max_songs") val maxSongs: Int = 500,
+    val ai: Boolean = false,
+    @SerialName("usage_month") val usageMonth: Double = 0.0,
+    val rules: String = "",
+    val admin: Boolean = false,
+) {
+    /** The families a library search is split over: top twelve, no catch-all. */
+    val splitFamilies: List<FamilyShare> get() = profile.filter { it.family != "Other" }.take(12)
+
+    /** Songs per family for [count] – largest remainder, like the server. */
+    fun split(count: Int): List<Pair<FamilyShare, Int>> {
+        val fams = splitFamilies
+        val total = fams.sumOf { it.share }
+        if (total <= 0 || count <= 0) return emptyList()
+        val raw = fams.map { count * it.share / total }
+        val out = raw.map { it.toInt() }.toMutableList()
+        var rest = count - out.sum()
+        for (i in raw.indices.sortedByDescending { raw[it] - out[it] }) {
+            if (rest <= 0) break
+            out[i] += 1
+            rest -= 1
+        }
+        return fams.zip(out).filter { it.second > 0 }
+    }
+}
+
+@Serializable
+data class DiscoverPick(val artist: String = "", val title: String = "", val family: String? = null)
+
+/** The open search or preview of one Navidrome account. The log holds
+ *  `{k: key, ...}` entries since 2.0, plain text before. */
+@Serializable
+data class ExpandState(
+    val running: Boolean = false,
+    val user: String? = null,
+    val count: Int? = null,
+    val picks: List<DiscoverPick> = emptyList(),
+    val cost: Double = 0.0,
+    val queued: Int = 0,
+    val progress: Double = 0.0,
+    val error: String? = null,
+    val log: List<kotlinx.serialization.json.JsonElement> = emptyList(),
+)
+
+@Serializable
+data class DiscoverPlaylist(
+    val id: String,
+    val kind: String,
+    val user: String = "",
+    val genre: String? = null,
+    val prompt: String? = null,
+    val title: String? = null,
+    val size: Int? = null,
+    val schedule: String? = null,
+    @SerialName("last_run") val lastRun: Double? = null,
+    @SerialName("last_title") val lastTitle: String? = null,
+    @SerialName("last_note") val lastNote: String? = null,
+    @SerialName("last_count") val lastCount: Int? = null,
+    @SerialName("last_error") val lastError: String? = null,
+)
+
+@Serializable
+data class DiscoverPlaylistsResponse(val playlists: List<DiscoverPlaylist> = emptyList())
+
+@Serializable
+data class DiscoverPlaylistCreated(
+    val playlist: DiscoverPlaylist,
+    @SerialName("job_id") val jobId: String? = null,
+)
+
+/** A library-growth run: every package of 40 adds to it. */
+@Serializable
+data class DiscoverRun(
+    val id: String,
+    val user: String? = null,
+    val account: String? = null,
+    val total: Int = 0,
+    val packages: Int = 0,
+    @SerialName("done_packages") val donePackages: Int = 0,
+    val checked: Int = 0,
+    val loaded: Int = 0,
+    val missing: Int = 0,
+    val finished: Double? = null,
+    @SerialName("current_started") val currentStarted: Double? = null,
+    @SerialName("package_times") val packageTimes: List<Double> = emptyList(),
+    val stalled: Boolean = false,
+    val waiting: Boolean = false,
+) {
+    val fraction: Float get() = if (total > 0) checked.toFloat() / total else 0f
+    val isFinished: Boolean get() = finished != null
+
+    /** When the run should be through (epoch millis), from the average package time. */
+    val etaMillis: Long?
+        get() {
+            if (isFinished || stalled || waiting || packageTimes.isEmpty()) return null
+            val avg = packageTimes.average()
+            var left = (packages - donePackages) * avg
+            currentStarted?.let { left -= minOf(System.currentTimeMillis() / 1000.0 - it, avg) }
+            return System.currentTimeMillis() + (maxOf(left, 0.0) * 1000).toLong()
+        }
+}
+
+@Serializable
+data class DiscoverRunsResponse(val runs: List<DiscoverRun> = emptyList())
+
+@Serializable
+data class DiscoverJobEvents(val events: List<JobEvent> = emptyList(), val gone: Boolean = false)
+
+@Serializable
+data class RulesSaved(val rules: String = "")
+
+// ------------------------------------------------- Navidrome playlists (1.9)
+
+@Serializable
+data class NdPlaylist(
+    val id: String,
+    val name: String = "",
+    val comment: String = "",
+    val ownerId: String = "",
+    val ownerName: String = "",
+    @SerialName("public") val isPublic: Boolean = false,
+    val file: String = "",
+    val smart: Boolean = false,
+    val nightshift: Boolean = false,
+    val songCount: Int = 0,
+    val duration: Double = 0.0,
+    val updatedAt: String = "",
+) {
+    val durationText: String
+        get() {
+            val minutes = duration.toInt() / 60
+            return if (minutes >= 60) "%d h %02d min".format(minutes / 60, minutes % 60)
+            else "$minutes min"
+        }
+}
+
+@Serializable
+data class NdPlaylistUser(val id: String, val userName: String = "")
+
+@Serializable
+data class NdPlaylistsResponse(
+    val playlists: List<NdPlaylist> = emptyList(),
+    val users: List<NdPlaylistUser> = emptyList(),
+)
+
+@Serializable
+data class NdPlaylistUpdate(val playlist: NdPlaylist)
+
+@Serializable
+data class NdPlaylistDeleted(val moved: String? = null, val error: String? = null)

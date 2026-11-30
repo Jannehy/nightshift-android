@@ -29,6 +29,10 @@ sealed class ApiException(message: String) : Exception(message) {
     class Conflict(message: String) : ApiException(message)
     class Server(message: String) : ApiException(message)
 
+    /** Nightshift 2.0 names its errors next to an English text; the UI says
+     *  the known ones in its own language (see `errorText` in the UI). */
+    class Coded(val code: String, message: String) : ApiException(message)
+
     /** Network-level failure. The [kind] is what the UI turns into a sentence –
      *  "Failed to connect to /192.168.178.24:8765" is accurate but unhelpful. */
     class Transport(val kind: Kind, cause: Throwable) :
@@ -104,8 +108,10 @@ class Api(private val baseUrl: HttpUrl, cookieStore: SharedPreferences) {
             if (!path.contains("/api/") && (path.endsWith("/login") || path.endsWith("/setup"))) {
                 throw ApiException.Unauthorized
             }
+            val code = if (!it.isSuccessful && it.code != 401) errorCode(text) else null
             when {
                 it.isSuccessful -> text
+                code != null -> throw ApiException.Coded(code, errorMessage(text) ?: code)
                 it.code == 401 -> throw ApiException.Unauthorized
                 it.code == 403 -> throw ApiException.Forbidden
                 it.code == 409 -> throw ApiException.Conflict(errorMessage(text) ?: "Already running")
@@ -113,6 +119,10 @@ class Api(private val baseUrl: HttpUrl, cookieStore: SharedPreferences) {
             }
         }
     }
+
+    private fun errorCode(text: String): String? = runCatching {
+        JSONObject(text).optString("code").takeIf { it.isNotEmpty() }
+    }.getOrNull()
 
     private fun errorMessage(text: String): String? = runCatching {
         JSONObject(text).optString("error").takeIf { it.isNotEmpty() }
@@ -247,7 +257,93 @@ class Api(private val baseUrl: HttpUrl, cookieStore: SharedPreferences) {
 
     // -------------------------------------------------------------- user mgmt
 
-    suspend fun users(): List<NightshiftUser> = get<UsersResponse>("api/users").users
+    suspend fun users(): List<NightshiftUser> = usersWithAccounts().users
+
+    suspend fun usersWithAccounts(): UsersResponse = get("api/users")
+
+    /** Which Navidrome account a login's Discover page uses; "" = same name. */
+    suspend fun setNavidromeAccount(username: String, account: String) {
+        send("api/users/navidrome", "POST",
+            mapOf("username" to username, "navidrome_user" to account))
+    }
+
+    // --------------------------------------------------------- discover (2.0)
+
+    /** Admins may look at any account's profile; for users the server ignores
+     *  the parameter and answers with their own. */
+    private fun account(user: String?): Map<String, String> =
+        if (user.isNullOrEmpty()) emptyMap() else mapOf("user" to user)
+
+    suspend fun discoverProfile(user: String?): DiscoverProfile =
+        get("api/discover/profile", account(user))
+
+    suspend fun saveDiscoverRules(rules: String, user: String?): String =
+        sendFor<RulesSaved>("api/discover/rules", "POST",
+            mapOf("rules" to rules, "user" to (user ?: ""))).rules
+
+    suspend fun expandState(user: String?): ExpandState =
+        get("api/discover/expand", account(user))
+
+    suspend fun startExpand(count: Int, user: String?) {
+        send("api/discover/expand", "POST", mapOf("count" to count, "user" to (user ?: "")))
+    }
+
+    suspend fun dropPick(index: Int, user: String?) {
+        send("api/discover/expand/drop", "POST", mapOf("index" to index, "user" to (user ?: "")))
+    }
+
+    suspend fun confirmExpand(user: String?) {
+        send("api/discover/expand/confirm", "POST", mapOf("user" to (user ?: "")))
+    }
+
+    suspend fun discoverRuns(): List<DiscoverRun> = get<DiscoverRunsResponse>("api/discover/run").runs
+
+    suspend fun discoverPlaylists(user: String?): DiscoverPlaylistsResponse =
+        get("api/discover/playlists", account(user))
+
+    /** [lang] decides the language of the title and description Navidrome
+     *  shows; Claude writes them in it as well. */
+    suspend fun createDiscoverPlaylist(
+        kind: String, genre: String, prompt: String, size: Int, schedule: String,
+        user: String?, lang: String,
+    ): DiscoverPlaylistCreated = sendFor("api/discover/playlists", "POST", mapOf(
+        "kind" to kind, "genre" to genre, "prompt" to prompt, "size" to size,
+        "schedule" to schedule, "user" to (user ?: ""), "lang" to lang))
+
+    suspend fun updateDiscoverPlaylist(id: String, schedule: String) {
+        send("api/discover/playlists/$id", "PATCH", mapOf("schedule" to schedule))
+    }
+
+    suspend fun rebuildDiscoverPlaylist(id: String): JobRef =
+        sendFor("api/discover/playlists/$id/run", "POST")
+
+    suspend fun deleteDiscoverPlaylist(id: String) {
+        send("api/discover/playlists/$id", "DELETE")
+    }
+
+    suspend fun discoverJob(id: String): DiscoverJobEvents = get("api/discover/job/$id")
+
+    // ------------------------------------------------- navidrome playlists
+
+    suspend fun ndPlaylists(): NdPlaylistsResponse = get("api/nd-playlists")
+
+    suspend fun updateNdPlaylist(id: String, fields: Map<String, Any?>): NdPlaylist =
+        sendFor<NdPlaylistUpdate>("api/nd-playlists/$id", "PATCH", fields).playlist
+
+    suspend fun deleteNdPlaylist(id: String, removeFile: Boolean): NdPlaylistDeleted =
+        sendFor("api/nd-playlists/$id", "DELETE", mapOf("removeFile" to removeFile))
+
+    /** Navidrome's collage, fetched through Nightshift with the session cookie. */
+    suspend fun ndPlaylistCover(id: String, updatedAt: String): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(url("api/nd-playlists/$id/cover", mapOf("v" to updatedAt))).build()
+            runCatching {
+                client.newCall(request).execute().use { r ->
+                    if (r.isSuccessful) r.body?.bytes() else null
+                }
+            }.getOrNull()
+        }
 
     suspend fun createUser(username: String, password: String, role: String) {
         send("api/users", "POST",

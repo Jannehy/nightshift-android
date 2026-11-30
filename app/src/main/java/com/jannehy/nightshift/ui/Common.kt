@@ -59,6 +59,27 @@ private val PROBLEM_WORD = Regex("""\b(?:error|failed)""", RegexOption.IGNORE_CA
 private val COMPOUND_ERROR = Regex("""[A-Za-z]Error\b""")
 
 /**
+ * A run repairing itself is not a failure: the cookie fallback ("⚠ 40
+ * track(s) refused while signed in – retrying without cookies", since 2.0
+ * "↻ … retrying those with cookies"), an attempt about to be retried, and the
+ * framed traceback spotDL passes through from a failed child. The server
+ * leaves these out of its error count; counting them here made a run that
+ * fetched every track say "1 error" on the phone but not in the browser.
+ */
+private val RECOVERY = Regex("""retrying (those )?with(out)? cookies|attempt \d+ (failed|/)""",
+    RegexOption.IGNORE_CASE)
+private val PASSTHROUGH = Regex("""^[|│╰╭┌└─❱]""")
+
+private fun isRecovery(line: String): Boolean {
+    var body = line.trimStart()
+    if (body.startsWith("[")) {
+        val close = body.indexOf(']')
+        if (close >= 0) body = body.substring(close + 1).trimStart()
+    }
+    return body.startsWith("↻") || PASSTHROUGH.containsMatchIn(body) || RECOVERY.containsMatchIn(body)
+}
+
+/**
  * A run closes with "Errors in this run (N):" and repeats every entry as a
  * bullet underneath. Counting coloured lines therefore counts one failure
  * three times - where it happened, in the heading, in the bullet. Where the
@@ -94,7 +115,7 @@ fun logKindOf(line: String): LogKind {
         line.startsWith("=== DONE") || line.startsWith("✓") -> LogKind.OK
         lower.contains("no results found") || lower.contains("lookuperror") ||
             lower.contains("could not be downloaded") -> LogKind.WARNING
-        COUNT_LINE.matches(line) -> LogKind.PLAIN
+        COUNT_LINE.matches(line) || isRecovery(line) -> LogKind.PLAIN
         line.startsWith("=== FAILED") || line.contains("✗") || line.contains("⚠") ||
             PROBLEM_WORD.containsMatchIn(line) ||
             COMPOUND_ERROR.containsMatchIn(line) -> LogKind.ERROR
@@ -260,7 +281,7 @@ fun JobStatusView(monitor: JobMonitor) {
         }
 
         monitor.queue?.pending?.takeIf { it.isNotEmpty() }?.let {
-            Text(stringResource(R.string.jobs_waiting, it.size),
+            Text(pluralOrOne(it.size, R.string.jobs_waiting_one, R.string.jobs_waiting_many),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

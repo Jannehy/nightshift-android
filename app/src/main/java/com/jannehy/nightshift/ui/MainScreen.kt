@@ -14,20 +14,27 @@ import com.jannehy.nightshift.core.JobMonitor
 import com.jannehy.nightshift.core.Session
 
 /** The bar uses its own short labels: the screen titles ("Einstellungen") wrap
- *  onto two lines in a five-item bar on a narrow phone. */
+ *  onto two lines in a five-item bar on a narrow phone.
+ *
+ *  Five tabs, like the web navigation with two pages folded in: the nightly
+ *  sync is a card on the download screen, and Sync and the Navidrome playlist
+ *  manager share the Playlists tab. */
 private enum class Tab(val labelRes: Int, val icon: ImageVector) {
     DOWNLOADS(R.string.nav_downloads, Icons.Default.Download),
     SEARCH(R.string.nav_search, Icons.Default.Search),
-    SYNC(R.string.nav_sync, Icons.Default.Sync),
-    NIGHTLY(R.string.nav_nightly, Icons.Default.NightsStay),
+    DISCOVER(R.string.nav_discover, Icons.Default.AutoAwesome),
+    PLAYLISTS(R.string.nav_playlists, Icons.Default.QueueMusic),
     SETTINGS(R.string.nav_settings, Icons.Default.Settings),
 }
 
 @Composable
 fun MainScreen(session: Session, downloads: JobMonitor, nightly: JobMonitor) {
     var selected by remember { mutableStateOf(Tab.DOWNLOADS) }
-    val tabs = remember(session.syncEnabled) {
-        Tab.entries.filter { it != Tab.SYNC || session.syncEnabled }
+    val showsPlaylists = session.syncEnabled || (session.isAdmin && session.navidromeEnabled)
+    val tabs = remember(showsPlaylists, session.discoverAllowed) {
+        Tab.entries.filter {
+            (it != Tab.PLAYLISTS || showsPlaylists) && (it != Tab.DISCOVER || session.discoverAllowed)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -60,10 +67,10 @@ fun MainScreen(session: Session, downloads: JobMonitor, nightly: JobMonitor) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (selected) {
-                Tab.DOWNLOADS -> DownloadsScreen(session, downloads)
+                Tab.DOWNLOADS -> DownloadsScreen(session, downloads, nightly)
                 Tab.SEARCH -> SearchScreen(session, downloads) { selected = Tab.DOWNLOADS }
-                Tab.SYNC -> SyncScreen(session)
-                Tab.NIGHTLY -> NightlyScreen(session, nightly)
+                Tab.DISCOVER -> DiscoverScreen(session)
+                Tab.PLAYLISTS -> PlaylistsScreen(session)
                 Tab.SETTINGS -> SettingsScreen(session)
             }
         }

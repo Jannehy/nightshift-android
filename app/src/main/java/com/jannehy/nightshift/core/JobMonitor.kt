@@ -144,6 +144,20 @@ class JobMonitor(private val session: Session, private val source: Source) {
         refreshQueue()
     }
 
+    /** A finished run stops the polling. Discover queues one job per package
+     *  of 40, so without this the screen stayed on "Done" of the last package
+     *  until it was opened again. Called every few seconds while the screen
+     *  is visible; cheap when nothing new has started. */
+    suspend fun pickUpNext() {
+        if (state.isBusy || streamJob != null) return
+        val client = api ?: return
+        val log = runCatching { fetchLog(client) }.getOrNull() ?: return
+        if (!log.running) return
+        applyLogState(log)
+        startPolling()
+        refreshQueue()
+    }
+
     private suspend fun fetchLog(client: Api): LogState = when (source) {
         Source.DOWNLOAD -> client.downloadLog()
         Source.NIGHTLY -> client.nightlyLog()

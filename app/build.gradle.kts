@@ -21,8 +21,8 @@ android {
         applicationId = "com.jannehy.nightshift"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.1.5"
+        versionCode = 9
+        versionName = "1.2.0"
         resourceConfigurations += listOf("en", "de")
     }
 
