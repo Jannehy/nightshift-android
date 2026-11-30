@@ -23,7 +23,7 @@ android {
         targetSdk = 34
         versionCode = 9
         versionName = "1.2.0"
-        resourceConfigurations += listOf("en", "de")
+        resourceConfigurations += listOf("en", "de", "es", "fr", "ja", "pl", "ru")
     }
 
     // Signing is filled from keystore.properties when present, so the release
