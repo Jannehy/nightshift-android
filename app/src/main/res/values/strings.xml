@@ -124,8 +124,8 @@
     <string name="delete_playlist">Delete playlist</string>
     <string name="delete_playlist_q">Delete playlist “%1$s”?</string>
     <string name="disc_expand">Grow the library</string>
-    <string name="disc_expand_hint">Choose how many new songs to add. They are split by your genre shares and stay in the library for good.</string>
-    <string name="disc_find">Find suggestions</string>
+    <string name="disc_expand_hint">Choose how many new songs to add. They are split by your genre shares, download in the background and stay in the library for good.</string>
+    <string name="disc_find">Get new songs</string>
     <string name="disc_found">%1$d suggestions (Claude: $%2$.2f). Remove what you don\'t want, then load.</string>
     <string name="disc_inqueue">%1$d songs are in the download queue – see “Downloads” for progress.</string>
     <string name="disc_load_all">Load all</string>
@@ -143,6 +143,7 @@
     <string name="dlog_artists">%1$s: %2$s artists</string>
     <string name="dlog_chosen">%1$s: %2$s of %3$s candidates chosen</string>
     <string name="dlog_done">Done: %1$s suggestions</string>
+    <string name="dlog_queued">%1$s songs found – they are being downloaded now</string>
     <string name="dlog_none">%1$s: no candidates found</string>
     <string name="dlog_split">Split: %1$s</string>
     <string name="err_bad_kind">Unknown playlist kind.</string>

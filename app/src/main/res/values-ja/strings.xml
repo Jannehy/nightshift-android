@@ -122,8 +122,8 @@
     <string name="delete_playlist">プレイリストを削除</string>
     <string name="delete_playlist_q">プレイリスト「%1$s」を削除しますか？</string>
     <string name="disc_expand">ライブラリを広げる</string>
-    <string name="disc_expand_hint">追加する新曲の数を選んでください。ジャンルの比率に合わせて振り分けられ、ライブラリにずっと残ります。</string>
-    <string name="disc_find">候補を探す</string>
+    <string name="disc_expand_hint">追加する新曲の数を選んでください。ジャンルの比率に合わせて振り分けられ、バックグラウンドでダウンロードされて、ライブラリにずっと残ります。</string>
+    <string name="disc_find">新しい曲を追加</string>
     <string name="disc_found">%1$d 件の提案（Claude: $%2$.2f）。不要なものを外してから読み込んでください。</string>
     <string name="disc_inqueue">%1$d 曲がダウンロードキューにあります。進行状況は「ダウンロード」で確認できます。</string>
     <string name="disc_load_all">すべて読み込む</string>
@@ -141,6 +141,7 @@
     <string name="dlog_artists">%1$s: アーティスト %2$s 組</string>
     <string name="dlog_chosen">%1$s: 候補 %3$s 件中 %2$s 件を選択</string>
     <string name="dlog_done">完了: %1$s 件の提案</string>
+    <string name="dlog_queued">%1$s 曲が見つかりました。ダウンロードを始めます</string>
     <string name="dlog_none">%1$s: 候補が見つかりません</string>
     <string name="dlog_split">内訳: %1$s</string>
     <string name="err_bad_kind">不明なプレイリストの種類です。</string>

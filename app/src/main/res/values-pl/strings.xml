@@ -122,8 +122,8 @@
     <string name="delete_playlist">Usuń playlistę</string>
     <string name="delete_playlist_q">Usunąć playlistę „%1$s”?</string>
     <string name="disc_expand">Powiększ bibliotekę</string>
-    <string name="disc_expand_hint">Wybierz, ile nowych utworów dodać. Zostaną podzielone według Twoich gatunków i zostaną w bibliotece na stałe.</string>
-    <string name="disc_find">Szukaj propozycji</string>
+    <string name="disc_expand_hint">Wybierz, ile nowych utworów dodać. Zostaną podzielone według Twoich gatunków, pobiorą się w tle i zostaną w bibliotece na stałe.</string>
+    <string name="disc_find">Dodaj nowe utwory</string>
     <string name="disc_found">Propozycje: %1$d (Claude: $%2$.2f). Usuń to, czego nie chcesz, a potem pobierz.</string>
     <string name="disc_inqueue">Utwory w kolejce pobierania: %1$d – postęp znajdziesz w „Pobieranie”.</string>
     <string name="disc_load_all">Pobierz wszystko</string>
@@ -141,6 +141,7 @@
     <string name="dlog_artists">%1$s: wykonawcy: %2$s</string>
     <string name="dlog_chosen">%1$s: wybrano %2$s z %3$s kandydatów</string>
     <string name="dlog_done">Gotowe, propozycje: %1$s</string>
+    <string name="dlog_queued">Znalezione utwory: %1$s – właśnie się pobierają</string>
     <string name="dlog_none">%1$s: nie znaleziono kandydatów</string>
     <string name="dlog_split">Podział: %1$s</string>
     <string name="err_bad_kind">Nieznany rodzaj playlisty.</string>

@@ -124,8 +124,8 @@
     <string name="delete_playlist">Playlist löschen</string>
     <string name="delete_playlist_q">Playlist „%1$s“ löschen?</string>
     <string name="disc_expand">Bibliothek erweitern</string>
-    <string name="disc_expand_hint">Wähle, wie viele neue Songs dazukommen sollen. Sie werden nach deinen Genre-Anteilen aufgeteilt und bleiben dauerhaft in der Bibliothek.</string>
-    <string name="disc_find">Vorschläge suchen</string>
+    <string name="disc_expand_hint">Wähle, wie viele neue Songs dazukommen sollen. Sie werden nach deinen Genre-Anteilen aufgeteilt, im Hintergrund geladen und bleiben dauerhaft in der Bibliothek.</string>
+    <string name="disc_find">Neue Songs holen</string>
     <string name="disc_found">%1$d Vorschläge (Claude: %2$.2f $). Entferne, was du nicht willst, dann lade.</string>
     <string name="disc_inqueue">%1$d Songs stehen in der Download-Warteschlange – den Fortschritt siehst du unter „Downloads“.</string>
     <string name="disc_load_all">Alle laden</string>
@@ -143,6 +143,7 @@
     <string name="dlog_artists">%1$s: %2$s Künstler</string>
     <string name="dlog_chosen">%1$s: %2$s von %3$s Kandidaten gewählt</string>
     <string name="dlog_done">Fertig: %1$s Vorschläge</string>
+    <string name="dlog_queued">%1$s Songs gefunden – sie werden jetzt geladen</string>
     <string name="dlog_none">%1$s: keine Kandidaten gefunden</string>
     <string name="dlog_split">Verteilung: %1$s</string>
     <string name="err_bad_kind">Unbekannte Playlist-Art.</string>

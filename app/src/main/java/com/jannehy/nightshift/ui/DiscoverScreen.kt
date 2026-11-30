@@ -99,6 +99,7 @@ private fun logLine(context: Context, entry: kotlinx.serialization.json.JsonElem
         "none" -> context.getString(R.string.dlog_none, familyName(context, v("fam")))
         "chosen" -> context.getString(R.string.dlog_chosen, familyName(context, v("fam")), v("n"), v("of"))
         "done" -> context.getString(R.string.dlog_done, v("n"))
+        "queued" -> context.getString(R.string.dlog_queued, v("n"))
         else -> v("k")
     }
 }

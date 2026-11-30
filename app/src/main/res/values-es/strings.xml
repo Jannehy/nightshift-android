@@ -122,8 +122,8 @@
     <string name="delete_playlist">Eliminar playlist</string>
     <string name="delete_playlist_q">¿Eliminar la playlist «%1$s»?</string>
     <string name="disc_expand">Ampliar la biblioteca</string>
-    <string name="disc_expand_hint">Elige cuántas canciones nuevas añadir. Se reparten según tus géneros y se quedan en la biblioteca para siempre.</string>
-    <string name="disc_find">Buscar sugerencias</string>
+    <string name="disc_expand_hint">Elige cuántas canciones nuevas añadir. Se reparten según tus géneros, se descargan en segundo plano y se quedan en la biblioteca para siempre.</string>
+    <string name="disc_find">Traer canciones nuevas</string>
     <string name="disc_found">%1$d sugerencias (Claude: $%2$.2f). Quita lo que no quieras y luego descarga.</string>
     <string name="disc_inqueue">%1$d canciones están en la cola de descargas; el progreso se ve en «Descargas».</string>
     <string name="disc_load_all">Cargar todo</string>
@@ -141,6 +141,7 @@
     <string name="dlog_artists">%1$s: %2$s artistas</string>
     <string name="dlog_chosen">%1$s: %2$s de %3$s candidatos elegidos</string>
     <string name="dlog_done">Listo: %1$s sugerencias</string>
+    <string name="dlog_queued">%1$s canciones encontradas – ya se están descargando</string>
     <string name="dlog_none">%1$s: no se encontraron candidatos</string>
     <string name="dlog_split">Reparto: %1$s</string>
     <string name="err_bad_kind">Tipo de playlist desconocido.</string>
