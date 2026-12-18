@@ -234,6 +234,8 @@
     <string name="cfg_hint_downloads_youtube_cookie_file">コンテナ内のパスである必要があります（/config 以下を推奨）。</string>
     <string name="cfg_downloads_soundcloud_cookie_file">SoundCloud Cookie ファイル</string>
     <string name="cfg_hint_downloads_soundcloud_cookie_file">コンテナ内のパスである必要があります（/config 以下を推奨）。</string>
+    <string name="cfg_downloads_signed_in_retry">拒否された曲をログイン状態で再試行</string>
+    <string name="cfg_hint_downloads_signed_in_retry">YouTube に拒否された曲は、Cookie ファイルなしとありを交互に切り替えて再試行します。ログイン状態で何も配信されないときはオフにしてください。その場合、すべての試行がログインなしで行われます。年齢制限のある動画にはオンが必要です。</string>
     <string name="cfg_nightly_schedule">スケジュール（cron 形式）</string>
     <string name="cfg_hint_nightly_schedule">例：0 23 * * * = 毎日 23:00</string>
     <string name="cfg_nightly_sync_timeout_seconds">プレイリストごとのタイムアウト（秒）</string>
@@ -251,6 +253,10 @@
     <string name="cfg_navidrome_username">サービスユーザー</string>
     <string name="cfg_navidrome_password">パスワード</string>
     <string name="cfg_navidrome_default_public">新しいプレイリストをデフォルトで公開</string>
+    <string name="cfg_navidrome_login">Navidrome のパスワードでログイン</string>
+    <string name="cfg_hint_navidrome_login">Navidrome アカウントの名前とパスワードで Nightshift にログインできます。同じ名前の Nightshift アカウント、または「ユーザー」で関連付けたアカウントとしてログインします。Nightshift は Navidrome に確認するだけで、何も保存しません。</string>
+    <string name="cfg_navidrome_login_create">初回ログイン時にアカウントを自動作成</string>
+    <string name="cfg_hint_navidrome_login_create">Nightshift アカウントのない Navidrome アカウントには、初回ログイン時に同じ名前の一般ユーザーアカウントが作成されます。オフの場合、Navidrome のパスワードでログインできるのは、すでに Nightshift アカウントを持つ人だけです。</string>
     <string name="cfg_navidrome_import_retries">インポート確認の回数</string>
     <string name="cfg_hint_navidrome_import_retries">Nightshift が Navidrome で新しいプレイリストを探す回数。これを超えると諦めます。</string>
     <string name="cfg_navidrome_import_retry_delay">インポート確認の間隔（秒）</string>

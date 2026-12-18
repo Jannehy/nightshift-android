@@ -237,6 +237,8 @@
     <string name="cfg_hint_downloads_youtube_cookie_file">Muss ein Pfad im Container sein – am besten unterhalb von /config.</string>
     <string name="cfg_downloads_soundcloud_cookie_file">SoundCloud-Cookie-Datei</string>
     <string name="cfg_hint_downloads_soundcloud_cookie_file">Muss ein Pfad im Container sein – am besten unterhalb von /config.</string>
+    <string name="cfg_downloads_signed_in_retry">Abgewiesene Titel auch angemeldet versuchen</string>
+    <string name="cfg_hint_downloads_signed_in_retry">Weist YouTube einen Titel ab, wird er erneut versucht – abwechselnd ohne und mit der Cookie-Datei. Ausschalten, wenn YouTube der angemeldeten Sitzung nichts ausliefert: Dann läuft jeder Versuch ohne Anmeldung. Altersbeschränkte Videos brauchen die Anmeldung.</string>
     <string name="cfg_nightly_schedule">Zeitplan (Cron-Syntax)</string>
     <string name="cfg_hint_nightly_schedule">z. B. 0 23 * * * = täglich 23:00</string>
     <string name="cfg_nightly_sync_timeout_seconds">Timeout pro Playlist (Sekunden)</string>
@@ -254,6 +256,10 @@
     <string name="cfg_navidrome_username">Service-Benutzer</string>
     <string name="cfg_navidrome_password">Passwort</string>
     <string name="cfg_navidrome_default_public">Neue Playlists standardmäßig öffentlich</string>
+    <string name="cfg_navidrome_login">Anmelden mit dem Navidrome-Passwort</string>
+    <string name="cfg_hint_navidrome_login">Man kann sich bei Nightshift mit Name und Passwort des Navidrome-Kontos anmelden. Angemeldet wird das Nightshift-Konto gleichen Namens oder das unter „Benutzer“ damit verknüpfte. Nightshift fragt bei Navidrome nach und speichert nichts.</string>
+    <string name="cfg_navidrome_login_create">Fehlende Konten bei der ersten Anmeldung anlegen</string>
+    <string name="cfg_hint_navidrome_login_create">Ein Navidrome-Konto ohne Nightshift-Konto bekommt bei der ersten Anmeldung eines mit gleichem Namen, als normaler Benutzer. Ohne diesen Schalter kann sich nur mit dem Navidrome-Passwort anmelden, wer schon ein Nightshift-Konto hat.</string>
     <string name="cfg_navidrome_import_retries">Import-Prüfungen</string>
     <string name="cfg_hint_navidrome_import_retries">Wie oft Nightshift nach einer neuen Playlist in Navidrome schaut, bevor es aufgibt.</string>
     <string name="cfg_navidrome_import_retry_delay">Sekunden zwischen Import-Prüfungen</string>

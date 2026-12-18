@@ -234,6 +234,8 @@
     <string name="cfg_hint_downloads_youtube_cookie_file">Doit être un chemin dans le conteneur, de préférence sous /config.</string>
     <string name="cfg_downloads_soundcloud_cookie_file">Fichier de cookies SoundCloud</string>
     <string name="cfg_hint_downloads_soundcloud_cookie_file">Doit être un chemin dans le conteneur, de préférence sous /config.</string>
+    <string name="cfg_downloads_signed_in_retry">Réessayer connecté les morceaux refusés</string>
+    <string name="cfg_hint_downloads_signed_in_retry">Un morceau refusé par YouTube est retenté, tour à tour sans et avec le fichier de cookies. Désactive cette option quand la session connectée ne reçoit rien : chaque tentative se fait alors sans connexion. Les vidéos soumises à une limite d’âge en ont besoin.</string>
     <string name="cfg_nightly_schedule">Planification (syntaxe cron)</string>
     <string name="cfg_hint_nightly_schedule">p. ex. 0 23 * * * = tous les jours à 23h00</string>
     <string name="cfg_nightly_sync_timeout_seconds">Délai max par playlist (secondes)</string>
@@ -251,6 +253,10 @@
     <string name="cfg_navidrome_username">Utilisateur de service</string>
     <string name="cfg_navidrome_password">Mot de passe</string>
     <string name="cfg_navidrome_default_public">Rendre les nouvelles playlists publiques par défaut</string>
+    <string name="cfg_navidrome_login">Se connecter avec le mot de passe Navidrome</string>
+    <string name="cfg_hint_navidrome_login">On peut se connecter à Nightshift avec le nom et le mot de passe du compte Navidrome. On obtient le compte Nightshift du même nom, ou celui qui y est lié sous Utilisateurs. Nightshift interroge Navidrome et n\'enregistre rien.</string>
+    <string name="cfg_navidrome_login_create">Créer les comptes manquants à la première connexion</string>
+    <string name="cfg_hint_navidrome_login_create">Un compte Navidrome sans compte Nightshift en reçoit un du même nom, comme utilisateur ordinaire, à sa première connexion. Sans cette option, seules les personnes qui ont déjà un compte Nightshift peuvent se connecter avec leur mot de passe Navidrome.</string>
     <string name="cfg_navidrome_import_retries">Vérifications d\'import</string>
     <string name="cfg_hint_navidrome_import_retries">Nombre de fois où Nightshift cherche une nouvelle playlist dans Navidrome avant d\'abandonner.</string>
     <string name="cfg_navidrome_import_retry_delay">Secondes entre les vérifications d\'import</string>

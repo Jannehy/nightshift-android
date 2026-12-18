@@ -234,6 +234,8 @@
     <string name="cfg_hint_downloads_youtube_cookie_file">Должен быть путь внутри контейнера — лучше всего в /config.</string>
     <string name="cfg_downloads_soundcloud_cookie_file">Файл cookies SoundCloud</string>
     <string name="cfg_hint_downloads_soundcloud_cookie_file">Должен быть путь внутри контейнера — лучше всего в /config.</string>
+    <string name="cfg_downloads_signed_in_retry">Повторять отклонённые треки со входом</string>
+    <string name="cfg_hint_downloads_signed_in_retry">Трек, который YouTube отклонил, загружается повторно — поочерёдно без файла cookie и с ним. Выключите, если сеансу со входом ничего не отдают: тогда каждая попытка идёт без входа. Для видео с возрастным ограничением вход нужен.</string>
     <string name="cfg_nightly_schedule">Расписание (cron-синтаксис)</string>
     <string name="cfg_hint_nightly_schedule">напр. 0 23 * * * = ежедневно в 23:00</string>
     <string name="cfg_nightly_sync_timeout_seconds">Лимит на плейлист (секунды)</string>
@@ -251,6 +253,10 @@
     <string name="cfg_navidrome_username">Сервисный пользователь</string>
     <string name="cfg_navidrome_password">Пароль</string>
     <string name="cfg_navidrome_default_public">Делать новые плейлисты публичными по умолчанию</string>
+    <string name="cfg_navidrome_login">Вход с паролем Navidrome</string>
+    <string name="cfg_hint_navidrome_login">В Nightshift можно входить с именем и паролем учётной записи Navidrome. Вход выполняется в учётную запись Nightshift с тем же именем или в связанную с ней в разделе «Пользователи». Nightshift спрашивает Navidrome и ничего не сохраняет.</string>
+    <string name="cfg_navidrome_login_create">Создавать недостающие учётные записи при первом входе</string>
+    <string name="cfg_hint_navidrome_login_create">Учётная запись Navidrome без учётной записи Nightshift получает при первом входе запись с тем же именем и правами обычного пользователя. Без этой опции войти с паролем Navidrome может только тот, у кого уже есть учётная запись Nightshift.</string>
     <string name="cfg_navidrome_import_retries">Проверки импорта</string>
     <string name="cfg_hint_navidrome_import_retries">Сколько раз Nightshift ищет новый плейлист в Navidrome, прежде чем сдаться.</string>
     <string name="cfg_navidrome_import_retry_delay">Секунд между проверками импорта</string>

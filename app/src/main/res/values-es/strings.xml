@@ -234,6 +234,8 @@
     <string name="cfg_hint_downloads_youtube_cookie_file">Debe ser una ruta dentro del contenedor, preferiblemente bajo /config.</string>
     <string name="cfg_downloads_soundcloud_cookie_file">Archivo de cookies de SoundCloud</string>
     <string name="cfg_hint_downloads_soundcloud_cookie_file">Debe ser una ruta dentro del contenedor, preferiblemente bajo /config.</string>
+    <string name="cfg_downloads_signed_in_retry">Reintentar con sesión las pistas rechazadas</string>
+    <string name="cfg_hint_downloads_signed_in_retry">Una pista que YouTube rechaza se vuelve a intentar, alternando sin y con el archivo de cookies. Desactívalo cuando a la sesión iniciada no se le sirva nada: entonces todos los intentos se hacen sin iniciar sesión. Los vídeos con restricción de edad lo necesitan activado.</string>
     <string name="cfg_nightly_schedule">Programación (sintaxis cron)</string>
     <string name="cfg_hint_nightly_schedule">p. ej. 0 23 * * * = a diario a las 23:00</string>
     <string name="cfg_nightly_sync_timeout_seconds">Tiempo máximo por playlist (segundos)</string>
@@ -251,6 +253,10 @@
     <string name="cfg_navidrome_username">Usuario de servicio</string>
     <string name="cfg_navidrome_password">Contraseña</string>
     <string name="cfg_navidrome_default_public">Hacer públicas las nuevas playlists por defecto</string>
+    <string name="cfg_navidrome_login">Iniciar sesión con la contraseña de Navidrome</string>
+    <string name="cfg_hint_navidrome_login">Se puede iniciar sesión en Nightshift con el nombre y la contraseña de la cuenta de Navidrome. Se entra con la cuenta de Nightshift del mismo nombre o con la vinculada en Usuarios. Nightshift pregunta a Navidrome y no guarda nada.</string>
+    <string name="cfg_navidrome_login_create">Crear las cuentas que falten en el primer inicio de sesión</string>
+    <string name="cfg_hint_navidrome_login_create">Una cuenta de Navidrome sin cuenta de Nightshift recibe una con el mismo nombre, como usuario normal, la primera vez que inicia sesión. Sin esto, solo quien ya tiene cuenta de Nightshift puede entrar con su contraseña de Navidrome.</string>
     <string name="cfg_navidrome_import_retries">Comprobaciones de importación</string>
     <string name="cfg_hint_navidrome_import_retries">Cuántas veces busca Nightshift una playlist nueva en Navidrome antes de rendirse.</string>
     <string name="cfg_navidrome_import_retry_delay">Segundos entre comprobaciones de importación</string>
