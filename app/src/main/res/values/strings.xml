@@ -67,6 +67,8 @@
     <string name="account">Account</string>
     <string name="appearance">Appearance</string>
     <string name="accent_colour">Accent colour</string>
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_hint">On some phones a new app icon then has to be put back on the home screen.</string>
     <string name="server">Server</string>
     <string name="administration">Administration</string>
     <string name="users">Users</string>

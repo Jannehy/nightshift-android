@@ -17,6 +17,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.jannehy.nightshift.core.AppIcon
 import com.jannehy.nightshift.core.Session
 import com.jannehy.nightshift.kit.KitHost
 import com.jannehy.nightshift.kit.LocalPalette
@@ -30,7 +31,7 @@ import com.jannehy.nightshift.ui.SetupRequiredScreen
 import okhttp3.Call
 import okhttp3.OkHttpClient
 
-class MainActivity : ComponentActivity() {
+class NightshiftActivity : ComponentActivity() {
 
     private lateinit var session: Session
 
@@ -88,5 +89,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         session.visible.value = false
         super.onStop()
+        if (!isChangingConfigurations) session.prefs.icon?.let { AppIcon.wear(this, it) }
     }
 }

@@ -5,9 +5,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -94,7 +97,7 @@ class JobMonitor(private val session: Session, private val source: Source) {
         val client = api ?: return
         streamJob = session.scope.launch {
             try {
-                client.events(jobId).collect { apply(it) }
+                follow(client, jobId)
                 streamJob = null
                 // Stream ended without a terminal event (server restart, timeout):
                 // fall back to the log file so the UI does not hang on "running".
@@ -108,6 +111,32 @@ class JobMonitor(private val session: Session, private val source: Source) {
                 streamJob = null
                 restore()
             }
+        }
+    }
+
+    /**
+     * Shows what the stream says, at most ten times a second: a busy download
+     * sends dozens of events a second, and each on its own would draw the page
+     * anew.
+     */
+    private suspend fun follow(client: Api, jobId: String) = coroutineScope {
+        val waiting = Channel<JobEvent>(Channel.UNLIMITED)
+        launch {
+            try {
+                client.events(jobId).collect { waiting.send(it) }
+                waiting.close()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Handed on behind the events that did arrive.
+                waiting.close(e)
+            }
+        }
+        for (first in waiting) {
+            val batch = mutableListOf(first)
+            while (true) batch += waiting.tryReceive().getOrNull() ?: break
+            Snapshot.withMutableSnapshot { batch.forEach(::apply) }
+            if (batch.none { it.isTerminal }) delay(100)
         }
     }
 

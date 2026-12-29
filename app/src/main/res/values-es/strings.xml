@@ -67,6 +67,8 @@
     <string name="account">Cuenta</string>
     <string name="appearance">Apariencia</string>
     <string name="accent_colour">Color de acento</string>
+    <string name="app_icon">Icono de la app</string>
+    <string name="app_icon_hint">En algunos teléfonos hay que volver a colocar el nuevo icono en la pantalla de inicio.</string>
     <string name="server">Servidor</string>
     <string name="administration">Administración</string>
     <string name="users">Usuarios</string>

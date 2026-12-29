@@ -19,7 +19,7 @@ music library, from your pocket.
 | **Search** | The iTunes catalog as an artwork grid with 30-second previews — one tap pulls a track or a whole album into your library |
 | **Discover** | Your listening profile from Navidrome, rules for Claude, growing the library by any number of songs, and AI playlists that refresh weekly or monthly (needs server 2.0) |
 | **Playlists** | The playlists the nightly job keeps in sync and, for admins, every playlist in Navidrome: public or private in one tap, rename, change owner, delete |
-| **Settings** | Account and password, user management, the full server configuration, accent colour |
+| **Settings** | Account and password, user management, the full server configuration, accent colour, and eight app icons to choose from |
 
 English, German, Spanish, French, Japanese, Polish and Russian, following the
 device language. The accent colour has eight presets, defaulting to the web UI's own orange — bright on dark backgrounds,

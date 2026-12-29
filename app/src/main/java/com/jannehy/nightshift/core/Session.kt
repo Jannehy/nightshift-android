@@ -155,9 +155,9 @@ class Session(context: Context) : ViewModel() {
             prefs.me = json.encodeToString(MeInfo.serializer(), info)
         }
         phase = Phase.READY
-        if (first) scope.launch {
-            downloads.restore()
-            nightly.restore()
+        if (first) {
+            scope.launch { downloads.restore() }
+            scope.launch { nightly.restore() }
         }
     }
 

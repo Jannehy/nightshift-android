@@ -48,6 +48,11 @@ class Prefs(context: Context) {
         get() = plain.getString("accent", Accents.DEFAULT_HEX) ?: Accents.DEFAULT_HEX
         set(value) = plain.edit().putString("accent", value).apply()
 
+    /** The icon chosen for the home screen, by name; null until someone chooses one. */
+    var icon: String?
+        get() = plain.getString("icon", null)
+        set(value) = plain.edit().putString("icon", value).apply()
+
     /** The last answer of `/api/me`, so a start can show the pages at once
      *  and ask the server behind them. */
     var me: String?

@@ -67,6 +67,8 @@
     <string name="account">アカウント</string>
     <string name="appearance">外観</string>
     <string name="accent_colour">アクセントカラー</string>
+    <string name="app_icon">アプリアイコン</string>
+    <string name="app_icon_hint">機種によっては、新しいアイコンをホーム画面に置き直す必要があります。</string>
     <string name="server">サーバー</string>
     <string name="administration">管理</string>
     <string name="users">ユーザー</string>

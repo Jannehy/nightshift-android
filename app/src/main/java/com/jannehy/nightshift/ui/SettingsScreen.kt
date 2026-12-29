@@ -2,6 +2,7 @@ package com.jannehy.nightshift.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.jannehy.nightshift.R
 import com.jannehy.nightshift.core.Accents
+import com.jannehy.nightshift.core.AppIcon
 import com.jannehy.nightshift.core.Session
 import com.jannehy.nightshift.core.attempt
 import com.jannehy.nightshift.kit.*
@@ -78,7 +80,10 @@ private fun SettingsPage(session: Session, seen: Boolean, state: LazyListState, 
                 ActionRow(stringResource(R.string.change_password)) { sheets.show { close -> PasswordSheet(session, null, close) } }
             }
         }
-        item(key = "look") { Group(stringResource(R.string.appearance)) { AccentRow(session) } }
+        item(key = "look") { Group(stringResource(R.string.appearance), stringResource(R.string.app_icon_hint)) {
+            AccentRow(session)
+            IconRow(session)
+        } }
         item(key = "server") {
             Group(stringResource(R.string.server), footer = if (session.serverVersion?.isSupported != true) stringResource(R.string.old_server_warning) else null) {
                 ValueRow(stringResource(R.string.address), session.serverAddress)
@@ -130,6 +135,32 @@ private fun AccentRow(session: Session) {
         Text(stringResource(R.string.custom_colour), Modifier.weight(1f))
         if (own) Box(Modifier.size(24.dp).clip(CircleShape).background(palette.accent))
         Symbol(Icons.chevronRight, 19.dp, palette.tertiary)
+    }
+}
+
+/** The icons to choose from, shown as the artwork itself. */
+@Composable
+private fun IconRow(session: Session) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    var chosen by remember { mutableStateOf(session.prefs.icon ?: AppIcon.worn(context)) }
+    val shape = remember { RoundedCornerShape(13.dp) }
+    FreeRow {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.app_icon))
+            Accents.swatches.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    row.forEach { (name, hex) ->
+                        val on = name == chosen
+                        Box(
+                            Modifier.size(56.dp).semantics { contentDescription = name; selected = on }.tap { session.prefs.icon = name; chosen = name }
+                                .clip(shape).background(Color.Black).border(if (on) 2.5.dp else 1.dp, if (on) palette.accent else palette.separator, shape),
+                            Alignment.Center,
+                        ) { NightshiftMark(Modifier.size(42.dp), colorFromHex(hex)) }
+                    }
+                }
+            }
+        }
     }
 }
 

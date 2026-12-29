@@ -287,6 +287,24 @@ if __name__ == "__main__":
                              transparent=True, mark_scale=0.66),
                       alpha=True)
             print("written", folder)
+        # The icons to choose from in the settings. Home screens scale them, so
+        # the finest size will do; each belongs to an <activity-alias>.
+        folder = os.path.join(out_dir, "mipmap-xxxhdpi")
+        for name, hex_value in ALTERNATES.items():
+            top, bottom = ink_pair(hex_value)
+            write_png(os.path.join(folder, "ic_launcher_foreground_%s.png" % name.lower()),
+                      432, 432,
+                      render(scale, ox, oy, top, bottom, 432,
+                             transparent=True, mark_scale=0.66),
+                      alpha=True)
+            with open(os.path.join(out_dir, "mipmap-anydpi-v26", "ic_launcher_%s.xml" % name.lower()), "w") as f:
+                f.write("""<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground_%s" />
+</adaptive-icon>
+""" % name.lower())
+            print("written", name)
         raise SystemExit(0)
 
     print("bbox %.3f,%.3f – %.3f,%.3f  mass %.3f,%.3f  scale %.3f"

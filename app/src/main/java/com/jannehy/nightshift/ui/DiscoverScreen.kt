@@ -53,6 +53,7 @@ import com.jannehy.nightshift.core.ExpandState
 import com.jannehy.nightshift.core.Session
 import com.jannehy.nightshift.core.attempt
 import com.jannehy.nightshift.kit.*
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
@@ -165,8 +166,10 @@ fun DiscoverScreen(session: Session, seen: Boolean, state: LazyListState) {
             error = errorText(context, e)
             return
         }
-        loadExpand()
-        loadPlaylists()
+        coroutineScope {
+            launch { loadExpand() }
+            launch { loadPlaylists() }
+        }
     }
 
     WhileSeen(seen, account) { load() }

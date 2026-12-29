@@ -67,6 +67,8 @@
     <string name="account">Аккаунт</string>
     <string name="appearance">Оформление</string>
     <string name="accent_colour">Цвет акцента</string>
+    <string name="app_icon">Значок приложения</string>
+    <string name="app_icon_hint">На некоторых телефонах новый значок нужно заново добавить на главный экран.</string>
     <string name="server">Сервер</string>
     <string name="administration">Администрирование</string>
     <string name="users">Пользователи</string>
