@@ -281,4 +281,25 @@
     <string name="cfg_notifications_cookie_warn_days">何日前に警告するか</string>
     <string name="cfg_hint_notifications_cookie_warn_days">有効期限に基づく追加の警告です。実際に使えるかどうかは毎晩サイトで確認します。</string>
     <string name="cfg_logging_dir">ログフォルダー</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">4 文字以上。</string>
+    <string name="password_for">%1$s のパスワードを変更します。</string>
+    <string name="songs">曲</string>
+    <string name="duration">再生時間</string>
+    <string name="file">ファイル</string>
+    <string name="sign_out_q">ログアウトしますか？</string>
+    <string name="reset_q">すべての設定をリセットしますか？</string>
+    <string name="reset">リセット</string>
+    <string name="weekday_at">%1$s %2$s</string>
+    <string name="custom_colour">カスタムカラー</string>
+    <string name="config_footer">スケジュールを変えると、夜間ジョブはすぐに再設定されます。ライブラリのパスはサーバー自身のファイルシステムを指します。Docker では常に /music です。</string>
+    <string name="pl_move_file_too">プレイリストファイルも退避する</string>
+    <string name="pl_move_file_why">ファイルが残っていると、次回のスキャンでプレイリストが再インポートされます。ファイルは Navidrome がスキップする .geloeschte-playlists に移動されます。</string>
+    <string name="clear">クリア</string>
+    <string name="back">戻る</string>
+    <string name="close">閉じる</string>
+    <string name="open_setup">セットアップを開く</string>
+    <string name="delete_user_q">ユーザー「%1$s」を削除しますか？</string>
+    <string name="remove_sync_q">「%1$s」を同期から外しますか？</string>
 </resources>

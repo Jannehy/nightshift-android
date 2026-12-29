@@ -1,78 +1,54 @@
 package com.jannehy.nightshift.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.jannehy.nightshift.R
-import com.jannehy.nightshift.core.JobMonitor
 import com.jannehy.nightshift.core.Session
+import com.jannehy.nightshift.kit.BarTab
+import com.jannehy.nightshift.kit.Icons
+import com.jannehy.nightshift.kit.Tabs
+import kotlinx.coroutines.launch
 
-/** The bar uses its own short labels: the screen titles ("Einstellungen") wrap
- *  onto two lines in a five-item bar on a narrow phone.
- *
- *  Five tabs, like the web navigation with two pages folded in: the nightly
- *  sync is a card on the download screen, and Sync and the Navidrome playlist
- *  manager share the Playlists tab. */
-private enum class Tab(val labelRes: Int, val icon: ImageVector) {
-    DOWNLOADS(R.string.nav_downloads, Icons.Default.Download),
-    SEARCH(R.string.nav_search, Icons.Default.Search),
-    DISCOVER(R.string.nav_discover, Icons.Default.AutoAwesome),
-    PLAYLISTS(R.string.nav_playlists, Icons.Default.QueueMusic),
-    SETTINGS(R.string.nav_settings, Icons.Default.Settings),
-}
-
+/**
+ * Five tabs, like the web navigation with two pages folded in: the nightly
+ * sync is a card on the download page, and Sync and the Navidrome playlist
+ * manager share the Playlists tab.
+ */
 @Composable
-fun MainScreen(session: Session, downloads: JobMonitor, nightly: JobMonitor) {
-    var selected by remember { mutableStateOf(Tab.DOWNLOADS) }
+fun MainScreen(session: Session) {
+    var chosen by rememberSaveable { mutableStateOf("downloads") }
+    val names = listOf(R.string.tab_downloads, R.string.tab_search, R.string.tab_discover, R.string.tab_playlists, R.string.tab_settings).map { stringResource(it) }
     val showsPlaylists = session.syncEnabled || (session.isAdmin && session.navidromeEnabled)
-    val tabs = remember(showsPlaylists, session.discoverAllowed) {
-        Tab.entries.filter {
-            (it != Tab.PLAYLISTS || showsPlaylists) && (it != Tab.DISCOVER || session.discoverAllowed)
-        }
+    val tabs = remember(names, showsPlaylists, session.discoverAllowed) {
+        listOfNotNull(
+            BarTab("downloads", names[0], Icons.downloads),
+            BarTab("search", names[1], Icons.search),
+            if (session.discoverAllowed) BarTab("discover", names[2], Icons.sparkles) else null,
+            if (showsPlaylists) BarTab("playlists", names[3], Icons.queueMusic) else null,
+            BarTab("settings", names[4], Icons.gear),
+        )
     }
+    val tab = if (tabs.any { it.key == chosen }) chosen else "downloads"
+    val scope = rememberCoroutineScope()
+    // Where each page stands: touching the tab one is on goes back to its top.
+    val places = remember { mapOf("downloads" to LazyListState(), "search" to LazyListState(), "discover" to LazyListState(), "playlists" to LazyListState(), "settings" to LazyListState()) }
 
-    LaunchedEffect(Unit) {
-        downloads.restore()
-        nightly.restore()
-    }
-
-    Scaffold(
-        bottomBar = {
-            // Left at the Material default: forcing the bar shorter clips its
-            // fixed internal layout, and icons end up on top of their labels.
-            NavigationBar {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selected == tab,
-                        onClick = { selected = tab },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = {
-                            Text(
-                                stringResource(tab.labelRes),
-                                maxLines = 1,
-                                overflow = TextOverflow.Visible,
-                                softWrap = false,
-                            )
-                        },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding)) {
-            when (selected) {
-                Tab.DOWNLOADS -> DownloadsScreen(session, downloads, nightly)
-                Tab.SEARCH -> SearchScreen(session, downloads) { selected = Tab.DOWNLOADS }
-                Tab.DISCOVER -> DiscoverScreen(session)
-                Tab.PLAYLISTS -> PlaylistsScreen(session)
-                Tab.SETTINGS -> SettingsScreen(session)
-            }
+    Tabs(tabs, tab, { if (it == tab) scope.launch { places.getValue(it).animateScrollToItem(0) } else chosen = it }) { page ->
+        val seen = page == tab
+        val state = places.getValue(page)
+        when (page) {
+            "downloads" -> DownloadsScreen(session, seen, state)
+            "search" -> SearchScreen(session, seen, state) { chosen = "downloads" }
+            "discover" -> DiscoverScreen(session, seen, state)
+            "playlists" -> PlaylistsScreen(session, seen, state)
+            else -> SettingsScreen(session, seen, state)
         }
     }
 }

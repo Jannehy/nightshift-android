@@ -281,4 +281,25 @@
     <string name="cfg_notifications_cookie_warn_days">Предупреждать за сколько дней</string>
     <string name="cfg_hint_notifications_cookie_warn_days">Дополнительное предупреждение по дате истечения. Работают ли cookie на самом деле, проверяется каждую ночь на сайте.</string>
     <string name="cfg_logging_dir">Папка журналов</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">Не менее 4 символов.</string>
+    <string name="password_for">Смена пароля для %1$s.</string>
+    <string name="songs">Треки</string>
+    <string name="duration">Длительность</string>
+    <string name="file">Файл</string>
+    <string name="sign_out_q">Выйти?</string>
+    <string name="reset_q">Сбросить все настройки?</string>
+    <string name="reset">Сбросить</string>
+    <string name="weekday_at">%1$s в %2$s</string>
+    <string name="custom_colour">Свой цвет</string>
+    <string name="config_footer">Изменение расписания сразу переназначает ночную задачу. Путь к библиотеке относится к файловой системе самого сервера — в Docker это всегда /music.</string>
+    <string name="pl_move_file_too">Также убрать файл плейлиста</string>
+    <string name="pl_move_file_why">Если файл не убрать, следующее сканирование снова импортирует плейлист. Он переносится в .geloeschte-playlists, которую Navidrome пропускает.</string>
+    <string name="clear">Очистить</string>
+    <string name="back">Назад</string>
+    <string name="close">Закрыть</string>
+    <string name="open_setup">Открыть настройку</string>
+    <string name="delete_user_q">Удалить пользователя «%1$s»?</string>
+    <string name="remove_sync_q">Убрать «%1$s» из синхронизации?</string>
 </resources>

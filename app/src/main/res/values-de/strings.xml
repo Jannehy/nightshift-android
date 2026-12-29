@@ -284,4 +284,25 @@
     <string name="cfg_notifications_cookie_warn_days">Vorwarnzeit in Tagen</string>
     <string name="cfg_hint_notifications_cookie_warn_days">Zusätzliche Warnung nach Ablaufdatum. Ob die Cookies wirklich noch gelten, prüft Nightshift jede Nacht direkt bei der Seite.</string>
     <string name="cfg_logging_dir">Protokollordner</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">Mindestens 4 Zeichen.</string>
+    <string name="password_for">Passwort für %1$s ändern.</string>
+    <string name="songs">Songs</string>
+    <string name="duration">Dauer</string>
+    <string name="file">Datei</string>
+    <string name="sign_out_q">Abmelden?</string>
+    <string name="reset_q">Alle Einstellungen zurücksetzen?</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="weekday_at">%1$s um %2$s</string>
+    <string name="custom_colour">Eigene Farbe</string>
+    <string name="config_footer">Eine Änderung am Zeitplan wird sofort übernommen. Der Bibliothekspfad bezieht sich auf das Dateisystem des Servers – in Docker ist das immer /music.</string>
+    <string name="pl_move_file_too">Playlist-Datei ebenfalls beiseitelegen</string>
+    <string name="pl_move_file_why">Sonst importiert der nächste Scan die Playlist wieder. Die Datei kommt nach .geloeschte-playlists, das Navidrome überspringt.</string>
+    <string name="clear">Leeren</string>
+    <string name="back">Zurück</string>
+    <string name="close">Schließen</string>
+    <string name="open_setup">Einrichtung öffnen</string>
+    <string name="delete_user_q">Benutzer „%1$s“ löschen?</string>
+    <string name="remove_sync_q">„%1$s“ nicht mehr synchron halten?</string>
 </resources>

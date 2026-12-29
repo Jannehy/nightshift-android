@@ -1,6 +1,5 @@
 package com.jannehy.nightshift.core
 
-import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +79,9 @@ class Api(private val baseUrl: HttpUrl, cookieStore: SharedPreferences) {
         .build()
 
     val server: HttpUrl get() = baseUrl
+
+    /** The signed-in client, for artwork that comes from the same server. */
+    val http: OkHttpClient get() = client
 
     // ---------------------------------------------------------------- plumbing
 
@@ -334,16 +336,8 @@ class Api(private val baseUrl: HttpUrl, cookieStore: SharedPreferences) {
         sendFor("api/nd-playlists/$id", "DELETE", mapOf("removeFile" to removeFile))
 
     /** Navidrome's collage, fetched through Nightshift with the session cookie. */
-    suspend fun ndPlaylistCover(id: String, updatedAt: String): ByteArray? =
-        withContext(Dispatchers.IO) {
-            val request = Request.Builder()
-                .url(url("api/nd-playlists/$id/cover", mapOf("v" to updatedAt))).build()
-            runCatching {
-                client.newCall(request).execute().use { r ->
-                    if (r.isSuccessful) r.body?.bytes() else null
-                }
-            }.getOrNull()
-        }
+    fun ndPlaylistCover(id: String, updatedAt: String): String =
+        url("api/nd-playlists/$id/cover", mapOf("v" to updatedAt)).toString()
 
     suspend fun createUser(username: String, password: String, role: String) {
         send("api/users", "POST",
@@ -427,6 +421,8 @@ private class PersistentCookieJar(private val prefs: SharedPreferences) : Cookie
         }
     }
 
+    // Several covers load at once, each on a thread of its own.
+    @Synchronized
     override fun saveFromResponse(url: HttpUrl, list: List<Cookie>) {
         val host = url.host
         val stored = cookies.getOrPut(host) { mutableListOf() }
@@ -437,6 +433,7 @@ private class PersistentCookieJar(private val prefs: SharedPreferences) : Cookie
         persist()
     }
 
+    @Synchronized
     override fun loadForRequest(url: HttpUrl): List<Cookie> {
         val now = System.currentTimeMillis()
         val stored = cookies[url.host] ?: return emptyList()

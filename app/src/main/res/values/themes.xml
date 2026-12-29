@@ -1,6 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Nightshift" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/background_dark</item>
+    <!-- What stands on the screen until the app has drawn its first picture: the page's own colour. -->
+    <style name="Theme.Nightshift" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">@bool/light</item>
     </style>
 </resources>

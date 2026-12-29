@@ -1,38 +1,61 @@
 package com.jannehy.nightshift.ui
 
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.jannehy.nightshift.R
-import com.jannehy.nightshift.core.*
+import com.jannehy.nightshift.core.ApiException
+import com.jannehy.nightshift.core.DiscoverPlaylist
+import com.jannehy.nightshift.core.DiscoverProfile
+import com.jannehy.nightshift.core.ExpandState
+import com.jannehy.nightshift.core.Session
+import com.jannehy.nightshift.core.attempt
+import com.jannehy.nightshift.kit.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -57,6 +80,16 @@ enum class DiscoverKind(val key: String, val title: Int, val detail: Int, val ne
             else -> "once"
         }
 
+    val icon: ImageVector
+        get() = when (this) {
+            GENRE -> Icons.star
+            PROMPT -> Icons.quote
+            MONTHLY -> Icons.calendar
+            WEEKLY -> Icons.sparkles
+            REDISCOVER -> Icons.history
+            ROTATION -> Icons.loop
+        }
+
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key }
     }
@@ -69,27 +102,8 @@ fun familyName(context: Context, family: String): String = when (family) {
     else -> family
 }
 
-/** Nightshift 2.0 names its errors; the known ones are said in the app's language. */
-fun errorText(context: Context, e: Throwable): String {
-    val code = (e as? ApiException.Coded)?.code ?: return e.message ?: ""
-    val res = when (code) {
-        "noai" -> R.string.err_noai
-        "search_running" -> R.string.err_search_running
-        "no_picks" -> R.string.err_no_picks
-        "bad_kind" -> R.string.err_bad_kind
-        "no_genre" -> R.string.err_no_genre
-        "no_prompt" -> R.string.err_no_prompt
-        "not_found" -> R.string.err_not_found
-        "disabled" -> R.string.err_disabled
-        "no_account" -> R.string.err_no_account
-        "no_db" -> R.string.err_no_db
-        else -> return e.message ?: code
-    }
-    return context.getString(res)
-}
-
 /** The server logs `{k: key, ...}`; previews from before 2.0 kept plain text. */
-private fun logLine(context: Context, entry: kotlinx.serialization.json.JsonElement): String {
+private fun logLine(context: Context, entry: JsonElement): String {
     if (entry is JsonPrimitive) return entry.contentOrNull ?: ""
     val fields = entry as? JsonObject ?: return entry.toString()
     fun v(name: String) = (fields[name] as? JsonPrimitive)?.contentOrNull ?: ""
@@ -104,13 +118,17 @@ private fun logLine(context: Context, entry: kotlinx.serialization.json.JsonElem
     }
 }
 
+/** What became of the last playlist that was asked for. */
+private class Built(val text: String, val kind: Kind) { enum class Kind { BUSY, DONE, FAILED } }
+
 /** Discover (server 2.0): profile, rules, growing the library, AI playlists. */
 @Composable
-fun DiscoverScreen(session: Session) {
+fun DiscoverScreen(session: Session, seen: Boolean, state: LazyListState) {
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
+    val focus = LocalFocusManager.current
+    val overlay = LocalOverlay.current
     val scope = rememberCoroutineScope()
-    var account by remember { mutableStateOf<String?>(null) }
+    var account by rememberSaveable { mutableStateOf<String?>(null) }
     var profile by remember { mutableStateOf<DiscoverProfile?>(null) }
     var denied by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -118,45 +136,46 @@ fun DiscoverScreen(session: Session) {
     var playlists by remember { mutableStateOf<List<DiscoverPlaylist>>(emptyList()) }
     var rules by remember { mutableStateOf("") }
     var rulesSaved by remember { mutableStateOf(false) }
-    var count by remember { mutableIntStateOf(100) }
-    var playlistStatus by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    val runs by rememberDiscoverRuns(session)
+    var count by rememberSaveable { mutableIntStateOf(100) }
+    var built by remember { mutableStateOf<Built?>(null) }
 
-    suspend fun loadPlaylists() {
-        runCatching { session.api?.discoverPlaylists(account) }.getOrNull()?.let {
-            playlists = it.playlists
-        }
-    }
+    suspend fun loadPlaylists() { attempt { session.api?.discoverPlaylists(account) }.getOrNull()?.let { playlists = it.playlists } }
+    suspend fun loadExpand() { attempt { session.api?.expandState(account) }.getOrNull()?.let { expand = it } }
 
-    LaunchedEffect(account, reload) {
-        val api = session.api ?: return@LaunchedEffect
+    suspend fun load() {
+        val api = session.api ?: return
         try {
             val p = api.discoverProfile(account)
+            // Rules someone is still writing are not overwritten by a look at the page.
             if (profile?.user != p.user) rules = p.rules
             profile = p
             account = p.user
             denied = null
+            error = null
             count = count.coerceIn(0, p.maxSongs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: ApiException.Unauthorized) {
             session.handleUnauthorized()
-            return@LaunchedEffect
+            return
         } catch (e: ApiException.Coded) {
             denied = errorText(context, e)
-            return@LaunchedEffect
+            return
         } catch (e: Exception) {
-            error = e.message
-            return@LaunchedEffect
+            error = errorText(context, e)
+            return
         }
-        expand = runCatching { api.expandState(account) }.getOrNull()
+        loadExpand()
         loadPlaylists()
     }
 
+    WhileSeen(seen, account) { load() }
+    WhileSeen(seen) { session.watchRuns() }
     // The search runs on the server; follow it while it does.
-    LaunchedEffect(expand?.running, account) {
+    WhileSeen(seen, expand?.running, account) {
         while (expand?.running == true) {
             delay(2_500)
-            runCatching { session.api?.expandState(account) }.getOrNull()?.let { expand = it }
+            loadExpand()
         }
     }
 
@@ -165,483 +184,288 @@ fun DiscoverScreen(session: Session) {
         val api = session.api ?: return
         while (true) {
             delay(3_000)
-            val res = runCatching { api.discoverJob(jobId) }.getOrNull() ?: continue
-            res.events.firstOrNull { it.type == "done" || it.type == "error" }?.let { ev ->
-                playlistStatus = if (ev.type == "done") {
-                    "✓ " + (ev.title?.let { context.getString(R.string.playlist_done, it, ev.count ?: 0) }
-                        ?: ev.message.orEmpty())
-                } else "⚠ " + ev.message.orEmpty()
-                loadPlaylists()
-                return
-            }
-            if (res.gone) { loadPlaylists(); return }
+            val res = attempt { api.discoverJob(jobId) }.getOrNull() ?: continue
+            val end = res.events.firstOrNull { it.isTerminal }
+            if (end != null) built =
+                if (end.type == "done") Built(end.title?.let { context.getString(R.string.playlist_done, it, end.count ?: 0) } ?: end.message.orEmpty(), Built.Kind.DONE)
+                else Built(end.message.orEmpty(), Built.Kind.FAILED)
+            else if (res.gone) built = null
+            if (end != null || res.gone) { loadPlaylists(); return }
         }
     }
+    fun building() { built = Built(context.getString(R.string.building), Built.Kind.BUSY) }
+    fun failed(e: Throwable) { built = Built(errorText(context, e), Built.Kind.FAILED) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tab_discover),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f))
-            profile?.takeIf { it.users.size > 1 }?.let { p ->
-                AccountPicker(p.users, account ?: p.user) {
-                    account = it
-                    profile = null
-                    expand = null
-                }
-            }
-        }
+    val anchor = rememberAnchor()
+    val p = profile
+    val accounts = p?.users.orEmpty()
+    val buttons = if (accounts.size > 1) listOf(listOf(BarButton(Icons.account, account ?: stringResource(R.string.account), anchor) {
+        overlay.menu(anchor, accounts.map { name -> MenuItem(name, checked = name == (account ?: p?.user)) { if (name != account) { profile = null; expand = null; playlists = emptyList(); built = null; account = name } } })
+    })) else emptyList()
 
-        denied?.let {
-            SectionCard {
-                Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
-                Text(it, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        error?.let { ErrorBanner(it) { error = null } }
-
-        val p = profile
+    Page(stringResource(R.string.tab_discover), state = state, spacing = 16.dp, buttons = buttons, refresh = { load(); session.refreshRuns() }) {
+        denied?.let { item(key = "denied") { Empty(Icons.sparkles, it, Modifier.padding(top = 60.dp)) } }
+        error?.let { item(key = "error") { ErrorBanner(it) { error = null } } }
+        if (denied != null) return@Page
         if (p == null) {
-            if (denied == null && error == null) {
-                Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-            return@Column
+            if (error == null) waiting()
+            return@Page
         }
-
-        if (!p.ai) {
-            InfoBanner(stringResource(if (p.admin) R.string.disc_noai else R.string.disc_noai_user))
-        }
-
-        // ---------------------------------------------------------- profile
-        SectionCard {
-            Text(stringResource(R.string.disc_profile), style = MaterialTheme.typography.titleMedium)
-            val top = p.profile.take(12)
-            val maxShare = top.firstOrNull()?.share ?: 1.0
-            top.forEach { fam ->
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row {
-                        Text(familyName(context, fam.family), Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium)
-                        Text("%.1f %%".format(fam.share * 100),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    LinearProgressIndicator(
-                        progress = { (fam.share / maxShare).toFloat() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (fam.artists.isNotEmpty()) {
-                        Text(fam.artists.take(5).joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            Text(stringResource(R.string.disc_profile_hint, p.songs, p.untagged),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        // ------------------------------------------------------------ rules
-        SectionCard {
-            Text(stringResource(R.string.disc_rules), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.disc_rules_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(
-                value = rules,
-                onValueChange = { rules = it.take(1000); rulesSaved = false },
-                placeholder = { Text(stringResource(R.string.disc_rules_ph)) },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = {
-                    focusManager.clearFocus()
-                    scope.launch {
-                        runCatching { session.api?.saveDiscoverRules(rules, account) }
-                            .onSuccess { rules = it ?: rules; rulesSaved = true }
-                            .onFailure { error = errorText(context, it) }
-                    }
-                }) { Text(stringResource(R.string.save)) }
-                if (rulesSaved) {
-                    Text("✓ " + stringResource(R.string.saved),
-                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF4CAF50))
-                }
-            }
-        }
-
-        // ----------------------------------------------------- grow library
-        SectionCard {
-            Text(stringResource(R.string.disc_expand), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.disc_expand_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val step = if (p.maxSongs > 1000) 50 else 10
-            val maxValue = maxOf(p.maxSongs, step)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Slider(
-                    value = count.toFloat(),
-                    onValueChange = { count = (it / step).toInt() * step },
-                    valueRange = 0f..maxValue.toFloat(),
-                    steps = maxOf(maxValue / step - 1, 0),
-                    modifier = Modifier.weight(1f),
-                )
-                Text("$count", style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 12.dp))
-            }
-            FlowRowCompat {
-                p.split(count).forEach { (fam, n) ->
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$n ") }
-                            append(familyName(context, fam.family))
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
-            }
-            val state = expand
-            Button(
-                onClick = {
-                    scope.launch {
-                        runCatching { session.api?.startExpand(count, account) }
-                            .onSuccess {
-                                expand = runCatching { session.api?.expandState(account) }.getOrNull()
-                            }
-                            .onFailure { error = errorText(context, it) }
-                    }
-                },
-                enabled = count > 0 && p.ai && state?.running != true,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.Search, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.disc_find))
-            }
-            if (state != null) {
-                ExpandStatus(state, context,
-                    onDrop = { index ->
-                        scope.launch {
-                            runCatching { session.api?.dropPick(index, account) }
-                            expand = runCatching { session.api?.expandState(account) }.getOrNull()
-                        }
-                    },
-                    onConfirm = {
-                        scope.launch {
-                            runCatching { session.api?.confirmExpand(account) }
-                                .onFailure { error = errorText(context, it) }
-                            expand = runCatching { session.api?.expandState(account) }.getOrNull()
-                        }
-                    })
-            }
-        }
-
-        DiscoverRunsCard(runs)
-
-        // -------------------------------------------------------- playlists
-        PlaylistsSection(
-            profile = p,
-            playlists = playlists,
-            status = playlistStatus,
-            onCreate = { kind, genre, prompt, size, schedule ->
+        if (!p.ai) item(key = "noai") { InfoBanner(stringResource(if (p.admin) R.string.disc_noai else R.string.disc_noai_user)) }
+        item(key = "profile") { ProfileCard(p) }
+        item(key = "rules") {
+            RulesCard(rules, rulesSaved, { rules = it.take(1000); rulesSaved = false }) {
+                focus.clearFocus()
                 scope.launch {
-                    val lang = Locale.getDefault().language.take(2)
-                    runCatching {
-                        session.api?.createDiscoverPlaylist(kind.key, genre, prompt, size,
-                            schedule, account, lang)
-                    }.onSuccess { res ->
-                        playlistStatus = context.getString(R.string.building)
-                        loadPlaylists()
-                        res?.jobId?.let { follow(it) }
-                    }.onFailure { playlistStatus = "⚠ " + errorText(context, it) }
+                    attempt { session.api?.saveDiscoverRules(rules, account) }
+                        .onSuccess { rules = it ?: rules; rulesSaved = true }
+                        .onFailure { error = errorText(context, it) }
                 }
-            },
-            onRebuild = { pl ->
+            }
+        }
+        item(key = "grow") {
+            GrowCard(p, count, { count = it }, expand, onFind = {
                 scope.launch {
-                    runCatching { session.api?.rebuildDiscoverPlaylist(pl.id) }
-                        .onSuccess { job ->
-                            playlistStatus = context.getString(R.string.building)
-                            job?.let { follow(it.jobId) }
-                        }
-                        .onFailure { playlistStatus = "⚠ " + errorText(context, it) }
+                    attempt { session.api?.startExpand(count, account) }.onSuccess { loadExpand() }.onFailure { error = errorText(context, it) }
                 }
-            },
-            onSchedule = { pl, schedule ->
+            }, onDrop = { index ->
+                scope.launch { attempt { session.api?.dropPick(index, account) }; loadExpand() }
+            }, onConfirm = {
+                scope.launch { attempt { session.api?.confirmExpand(account) }.onFailure { error = errorText(context, it) }; loadExpand(); session.refreshRuns() }
+            })
+        }
+        if (session.runs.isNotEmpty()) item(key = "runs") { DiscoverRunsCard(session.runs) }
+        item(key = "playlists") {
+            PlaylistsCard(p, playlists, built, onCreate = { kind, genre, prompt, size, schedule ->
+                building()
                 scope.launch {
-                    runCatching { session.api?.updateDiscoverPlaylist(pl.id, schedule) }
-                    loadPlaylists()
+                    attempt { session.api?.createDiscoverPlaylist(kind.key, genre, prompt, size, schedule, account, Locale.getDefault().language.take(2)) }
+                        .onSuccess { res -> loadPlaylists(); res?.jobId?.let { follow(it) } }
+                        .onFailure(::failed)
                 }
-            },
-            onDelete = { pl ->
-                scope.launch {
-                    runCatching { session.api?.deleteDiscoverPlaylist(pl.id) }
-                    loadPlaylists()
-                }
-            },
-        )
-
-        Text(stringResource(R.string.disc_usage, p.usageMonth),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
-        TextButton(onClick = { reload++ }) { Text(stringResource(R.string.refresh)) }
+            }, onRebuild = { pl ->
+                building()
+                scope.launch { attempt { session.api?.rebuildDiscoverPlaylist(pl.id) }.onSuccess { job -> job?.let { follow(it.jobId) } }.onFailure(::failed) }
+            }, onSchedule = { pl, schedule ->
+                playlists = playlists.map { if (it.id == pl.id) it.copy(schedule = schedule) else it }
+                scope.launch { attempt { session.api?.updateDiscoverPlaylist(pl.id, schedule) }.onFailure { error = errorText(context, it) }; loadPlaylists() }
+            }, onDelete = { pl ->
+                scope.launch { attempt { session.api?.deleteDiscoverPlaylist(pl.id) }.onFailure { error = errorText(context, it) }; loadPlaylists() }
+            })
+        }
+        item(key = "cost") { Text(stringResource(R.string.disc_usage, p.usageMonth), Modifier.fillMaxWidth(), Type.footnote, LocalPalette.current.secondary, align = TextAlign.Center) }
     }
 }
 
 @Composable
-private fun AccountPicker(users: List<String>, current: String, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { open = true }) {
-            Icon(Icons.Default.Person, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(current)
+private fun ProfileCard(profile: DiscoverProfile) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    val top = profile.profile.take(12)
+    val most = top.firstOrNull()?.share?.takeIf { it > 0 } ?: 1.0
+    Card(spacing = 14.dp) {
+        Text(stringResource(R.string.disc_profile), style = Type.headline)
+        top.forEach { family ->
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(familyName(context, family.family), Modifier.weight(1f), Type.subheadline.medium(), maxLines = 1)
+                    Text("%.1f %%".format(family.share * 100), style = Type.caption.digits(), color = palette.secondary)
+                }
+                Bar((family.share / most).toFloat(), height = 6.dp)
+                if (family.artists.isNotEmpty()) Text(family.artists.take(5).joinToString(" · "), style = Type.caption, color = palette.secondary, maxLines = 1)
+            }
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            users.forEach { name ->
-                DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(name) })
+        Text(stringResource(R.string.disc_profile_hint, profile.songs, profile.untagged), style = Type.caption, color = palette.secondary)
+    }
+}
+
+@Composable
+private fun RulesCard(rules: String, saved: Boolean, onRules: (String) -> Unit, onSave: () -> Unit) {
+    val palette = LocalPalette.current
+    Card(spacing = 12.dp) {
+        Text(stringResource(R.string.disc_rules), style = Type.headline)
+        Text(stringResource(R.string.disc_rules_hint), style = Type.footnote, color = palette.secondary)
+        FieldBox(Modifier.fillMaxWidth()) { TypeField(rules, stringResource(R.string.disc_rules_ph), onRules, Modifier.fillMaxWidth(), capitals = true, lines = 3) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ProminentButton(stringResource(R.string.save), small = true, onClick = onSave)
+            if (saved) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Symbol(Icons.check, 16.dp, palette.green)
+                Text(stringResource(R.string.saved), style = Type.footnote, color = palette.green)
             }
         }
     }
 }
 
 @Composable
-fun InfoBanner(text: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary)
-        Text(text, style = MaterialTheme.typography.bodySmall)
+private fun GrowCard(profile: DiscoverProfile, count: Int, onCount: (Int) -> Unit, state: ExpandState?, onFind: () -> Unit, onDrop: (Int) -> Unit, onConfirm: () -> Unit) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    val step = if (profile.maxSongs > 1000) 50 else 10
+    val parts = remember(profile, count) { profile.split(count) }
+    val title = stringResource(R.string.disc_expand)
+    Card(spacing = 12.dp) {
+        Text(title, style = Type.headline)
+        Text(stringResource(R.string.disc_expand_hint), style = Type.footnote, color = palette.secondary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Slider(count.toFloat(), 0f..maxOf(profile.maxSongs, step).toFloat(), step.toFloat(), Modifier.weight(1f), title) { onCount(it.toInt()) }
+            Text("$count", Modifier.widthIn(min = 52.dp), Type.title2.digits(), palette.accent, align = TextAlign.End)
+        }
+        if (parts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            parts.forEach { (family, n) ->
+                Box(Modifier.clip(CircleShape).background(palette.fill).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                    Text(buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("$n ") }
+                        append(familyName(context, family.family))
+                    }, style = Type.caption, maxLines = 1)
+                }
+            }
+        }
+        ProminentButton(stringResource(R.string.disc_find), Modifier.fillMaxWidth(), Icons.search, enabled = count > 0 && profile.ai && state?.running != true, onClick = onFind)
+        if (state != null) ExpandStatus(state, onDrop, onConfirm)
     }
 }
 
 @Composable
-private fun ExpandStatus(
-    state: ExpandState,
-    context: Context,
-    onDrop: (Int) -> Unit,
-    onConfirm: () -> Unit,
-) {
-    val logLines = state.log.map { logLine(context, it) }
+private fun ExpandStatus(state: ExpandState, onDrop: (Int) -> Unit, onConfirm: () -> Unit) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    val log = remember(state.log) { state.log.takeLast(8).map { logLine(context, it) } }
     when {
-        state.running -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row {
-                Text(stringResource(R.string.disc_searching), Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium)
-                Text("${(state.progress * 100).toInt()} %", style = MaterialTheme.typography.labelMedium)
+        state.running -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.disc_searching), Modifier.weight(1f), Type.footnote)
+                Text("${(state.progress * 100).toInt()} %", style = Type.footnote.digits(), color = palette.secondary)
             }
-            LinearProgressIndicator(progress = { state.progress.toFloat() },
-                modifier = Modifier.fillMaxWidth())
-            LogLines(logLines)
+            Bar(state.progress.toFloat())
+            LogLines(log)
         }
         !state.error.isNullOrEmpty() -> ErrorBanner(state.error)
-        state.picks.isNotEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.disc_found, state.picks.size, state.cost),
-                style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Download, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.disc_load_all))
-            }
-            state.picks.forEachIndexed { index, pick ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${pick.artist} – ${pick.title}", maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall)
-                        pick.family?.let {
-                            Text(familyName(context, it), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.picks.isNotEmpty() -> {
+            Text(stringResource(R.string.disc_found, state.picks.size, state.cost), style = Type.footnote)
+            ProminentButton(stringResource(R.string.disc_load_all), Modifier.fillMaxWidth(), Icons.downloads, onClick = onConfirm)
+            Column {
+                state.picks.forEachIndexed { index, pick ->
+                    if (index > 0) Line()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("${pick.artist} – ${pick.title}", style = Type.footnote, maxLines = 1)
+                            pick.family?.let { Text(familyName(context, it), style = Type.caption2, color = palette.secondary, maxLines = 1) }
                         }
-                    }
-                    IconButton(onClick = { onDrop(index) }) {
-                        Icon(Icons.Default.Close, stringResource(R.string.remove),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(Icons.xCircle, stringResource(R.string.remove), size = 20.dp, color = palette.secondary) { onDrop(index) }
                     }
                 }
-                HorizontalDivider()
             }
         }
-        state.queued > 0 -> Text(stringResource(R.string.disc_inqueue, state.queued),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        logLines.isNotEmpty() -> LogLines(logLines)
+        state.queued > 0 -> Text(stringResource(R.string.disc_inqueue, state.queued), style = Type.footnote, color = palette.secondary)
+        log.isNotEmpty() -> LogLines(log)
     }
 }
 
 @Composable
-private fun LogLines(lines: List<String>) {
-    Column {
-        lines.takeLast(8).forEach {
-            Text(it, fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun LogLines(lines: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { lines.forEach { Text(it, style = Type.mono, color = LocalPalette.current.secondary) } }
 
 @Composable
-private fun PlaylistsSection(
-    profile: DiscoverProfile,
-    playlists: List<DiscoverPlaylist>,
-    status: String?,
-    onCreate: (DiscoverKind, String, String, Int, String) -> Unit,
-    onRebuild: (DiscoverPlaylist) -> Unit,
-    onSchedule: (DiscoverPlaylist, String) -> Unit,
-    onDelete: (DiscoverPlaylist) -> Unit,
+private fun PlaylistsCard(
+    profile: DiscoverProfile, playlists: List<DiscoverPlaylist>, built: Built?,
+    onCreate: (DiscoverKind, String, String, Int, String) -> Unit, onRebuild: (DiscoverPlaylist) -> Unit,
+    onSchedule: (DiscoverPlaylist, String) -> Unit, onDelete: (DiscoverPlaylist) -> Unit,
 ) {
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
-    var kind by remember { mutableStateOf<DiscoverKind?>(null) }
-    var genre by remember { mutableStateOf(profile.splitFamilies.firstOrNull()?.family ?: "") }
-    var prompt by remember { mutableStateOf("") }
-    var size by remember { mutableIntStateOf(50) }
-    var schedule by remember { mutableStateOf("once") }
-    var deleting by remember { mutableStateOf<DiscoverPlaylist?>(null) }
+    val focus = LocalFocusManager.current
+    val palette = LocalPalette.current
+    var kind by rememberSaveable { mutableStateOf<DiscoverKind?>(null) }
+    var genre by rememberSaveable(profile.user) { mutableStateOf(profile.splitFamilies.firstOrNull()?.family ?: "") }
+    var prompt by rememberSaveable { mutableStateOf("") }
+    var size by rememberSaveable { mutableIntStateOf(50) }
+    var schedule by rememberSaveable { mutableStateOf("once") }
+    val schedules = scheduleOptions(context)
 
-    SectionCard {
-        Text(stringResource(R.string.disc_playlists), style = MaterialTheme.typography.titleMedium)
-        DiscoverKind.entries.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { k ->
-                    val selected = kind == k
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 84.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .then(if (selected) Modifier.background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)) else Modifier)
-                            .clickable {
-                                kind = k
-                                schedule = k.defaultSchedule
-                            }
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(stringResource(k.title), style = MaterialTheme.typography.titleSmall,
-                            color = if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface)
-                        Text(stringResource(k.detail), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+    Card(spacing = 12.dp) {
+        Text(stringResource(R.string.disc_playlists), style = Type.headline)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DiscoverKind.entries.chunked(2).forEach { pair ->
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { k -> KindTile(k, kind == k, Modifier.weight(1f).fillMaxHeight()) { if (kind == k) kind = null else { kind = k; schedule = k.defaultSchedule } } }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-
         kind?.let { k ->
-            if (k == DiscoverKind.GENRE) {
-                Choice(stringResource(R.string.genre),
-                    profile.splitFamilies.map { it.family to familyName(context, it.family) },
-                    genre) { genre = it }
-            }
-            if (k == DiscoverKind.PROMPT) {
-                OutlinedTextField(prompt, { prompt = it.take(300) },
-                    placeholder = { Text(stringResource(R.string.disc_prompt_ph)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier = Modifier.fillMaxWidth())
+            if (k == DiscoverKind.GENRE) CardChoice(stringResource(R.string.genre), genre, profile.splitFamilies.map { it.family to familyName(context, it.family) }) { genre = it }
+            if (k == DiscoverKind.PROMPT) FieldBox(Modifier.fillMaxWidth()) {
+                TypeField(prompt, stringResource(R.string.disc_prompt_ph), { prompt = it.take(300) }, Modifier.fillMaxWidth(), action = ImeAction.Done, capitals = true, onAction = { focus.clearFocus() })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.songs_n, size), Modifier.weight(1f))
-                IconButton(onClick = { size = (size - 10).coerceAtLeast(10) }) {
-                    Icon(Icons.Default.Remove, null)
-                }
-                IconButton(onClick = { size = (size + 10).coerceAtMost(300) }) {
-                    Icon(Icons.Default.Add, null)
-                }
+                Stepper({ size = (size - 10).coerceAtLeast(10) }, { size = (size + 10).coerceAtMost(300) }, size > 10, size < 300)
             }
-            Choice(stringResource(R.string.refresh_schedule), scheduleOptions(context), schedule) {
-                schedule = it
-            }
-            Button(
-                onClick = {
-                    focusManager.clearFocus()
-                    onCreate(k, genre, prompt, size, schedule)
-                },
-                enabled = (!k.needsAi || profile.ai) &&
-                    (k != DiscoverKind.PROMPT || prompt.isNotBlank()),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.create_playlist)) }
-        }
-
-        status?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        playlists.forEach { pl ->
-            HorizontalDivider()
-            val kindOf = DiscoverKind.of(pl.kind)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(pl.lastTitle?.takeIf { it.isNotEmpty() }
-                    ?: pl.title?.takeIf { it.isNotEmpty() }
-                    ?: kindOf?.let { stringResource(it.title) } ?: pl.kind,
-                    style = MaterialTheme.typography.titleSmall)
-                Text(playlistInfo(context, pl), style = MaterialTheme.typography.bodySmall,
-                    color = if (pl.lastError.isNullOrEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
-                            else MaterialTheme.colorScheme.error)
-                if (!pl.lastNote.isNullOrEmpty() && pl.lastError.isNullOrEmpty()) {
-                    Text(pl.lastNote, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3,
-                        overflow = TextOverflow.Ellipsis)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        Choice(null, scheduleOptions(context), pl.schedule ?: "once") {
-                            onSchedule(pl, it)
-                        }
-                    }
-                    OutlinedButton(onClick = { onRebuild(pl) },
-                        enabled = profile.ai || kindOf?.needsAi == false) {
-                        Text(stringResource(R.string.rebuild))
-                    }
-                    IconButton(onClick = { deleting = pl }) {
-                        Icon(Icons.Default.Delete, stringResource(R.string.delete),
-                            tint = MaterialTheme.colorScheme.error)
-                    }
-                }
+            CardChoice(stringResource(R.string.refresh_schedule), schedule, schedules) { schedule = it }
+            ProminentButton(stringResource(R.string.create_playlist), Modifier.fillMaxWidth(), enabled = (!k.needsAi || profile.ai) && (k != DiscoverKind.PROMPT || prompt.isNotBlank())) {
+                focus.clearFocus()
+                onCreate(k, genre, prompt.trim(), size, schedule)
             }
         }
+        built?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                when (it.kind) {
+                    Built.Kind.BUSY -> Spinner(16.dp)
+                    Built.Kind.DONE -> Symbol(Icons.checkCircle, 17.dp, palette.green)
+                    Built.Kind.FAILED -> Symbol(Icons.warning, 17.dp, palette.red)
+                }
+                Text(it.text, Modifier.weight(1f), Type.footnote, if (it.kind == Built.Kind.FAILED) palette.red else palette.secondary)
+            }
+        }
+        playlists.forEach { pl -> PlaylistEntry(pl, profile.ai, schedules, { onRebuild(pl) }, { onSchedule(pl, it) }) { onDelete(pl) } }
     }
+}
 
-    deleting?.let { pl ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.delete_playlist_q,
-                pl.lastTitle ?: pl.title ?: pl.kind)) },
-            confirmButton = {
-                TextButton(onClick = { onDelete(pl); deleting = null }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+@Composable
+private fun KindTile(kind: DiscoverKind, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier.clip(shape).background(palette.fill)
+            .then(if (chosen) Modifier.background(palette.accent.copy(alpha = 0.14f)).border(1.5.dp, palette.accent, shape) else Modifier)
+            .selectable(chosen, remember { MutableInteractionSource() }, null, role = Role.RadioButton, onClick = onClick).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Symbol(kind.icon, 22.dp, palette.accent)
+        Text(stringResource(kind.title), Modifier.padding(top = 2.dp), Type.subheadline.semibold().copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph), maxLines = 2)
+        Text(stringResource(kind.detail), style = Type.caption, color = palette.secondary)
+    }
+}
+
+@Composable
+private fun PlaylistEntry(pl: DiscoverPlaylist, ai: Boolean, schedules: List<Pair<String, String>>, onRebuild: () -> Unit, onSchedule: (String) -> Unit, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    val overlay = LocalOverlay.current
+    val anchor = rememberAnchor()
+    val kind = DiscoverKind.of(pl.kind)
+    val name = pl.lastTitle?.takeIf { it.isNotEmpty() } ?: pl.title?.takeIf { it.isNotEmpty() } ?: kind?.let { stringResource(it.title) } ?: pl.kind
+    val failed = !pl.lastError.isNullOrEmpty()
+    val question = stringResource(R.string.delete_playlist_q, name)
+    val cancel = stringResource(R.string.cancel)
+    val delete = stringResource(R.string.delete)
+    val schedule = pl.schedule ?: "once"
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Line(Modifier.padding(bottom = 7.dp))
+        Text(name, style = Type.subheadline.semibold())
+        Text(playlistInfo(context, pl), style = Type.caption, color = if (failed) palette.red else palette.secondary)
+        if (!pl.lastNote.isNullOrEmpty() && !failed) Text(pl.lastNote, style = Type.caption, color = palette.secondary, maxLines = 3)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.weight(1f).tap { overlay.menu(anchor, schedules.map { (key, text) -> MenuItem(text, checked = key == schedule) { if (key != schedule) onSchedule(key) } }) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.anchor(anchor), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Symbol(Icons.calendar, 18.dp, palette.secondary)
+                    Text(schedules.firstOrNull { it.first == schedule }?.second ?: schedule, style = Type.footnote, color = palette.secondary, maxLines = 1)
+                    Symbol(Icons.upDown, 15.dp, palette.secondary)
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+            }
+            TintedButton(stringResource(R.string.rebuild), enabled = ai || kind?.needsAi == false, onClick = onRebuild)
+            TintedButton(null, Icons.trash, label = delete, color = palette.red) { overlay.ask(question, null, Answer(cancel), Answer(delete, danger = true, run = onDelete)) }
+        }
     }
 }
 
@@ -652,56 +476,8 @@ private fun scheduleOptions(context: Context) = listOf(
 )
 
 private fun playlistInfo(context: Context, pl: DiscoverPlaylist): String {
-    pl.lastError?.takeIf { it.isNotEmpty() }?.let { return "⚠ $it" }
-    val run = pl.lastRun ?: return context.getString(R.string.pl_pending)
-    if (run <= 0) return context.getString(R.string.pl_pending)
-    val whenText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        .format(Date((run * 1000).toLong()))
-    return pl.lastCount?.takeIf { it > 0 }
-        ?.let { context.getString(R.string.pl_info, it, whenText) } ?: whenText
-}
-
-/** A labelled drop-down over (value, label) pairs. */
-@Composable
-private fun Choice(label: String?, options: List<Pair<String, String>>, value: String,
-                   onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val current = options.firstOrNull { it.first == value }?.second ?: value
-    Box {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (label != null) "$label: $current" else current, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            options.forEach { (key, text) ->
-                DropdownMenuItem(text = { Text(text) }, onClick = { open = false; onPick(key) })
-            }
-        }
-    }
-}
-
-/** Chips that wrap; FlowRow is still experimental in this Compose version. */
-@Composable
-private fun FlowRowCompat(content: @Composable () -> Unit) {
-    androidx.compose.ui.layout.Layout(content = content) { measurables, constraints ->
-        val spacing = 6.dp.roundToPx()
-        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
-        var x = 0
-        var y = 0
-        var rowHeight = 0
-        val positions = placeables.map { pl ->
-            if (x > 0 && x + pl.width > constraints.maxWidth) {
-                x = 0
-                y += rowHeight + spacing
-                rowHeight = 0
-            }
-            val pos = x to y
-            x += pl.width + spacing
-            rowHeight = maxOf(rowHeight, pl.height)
-            pos
-        }
-        layout(constraints.maxWidth, y + rowHeight) {
-            placeables.forEachIndexed { i, pl -> pl.place(positions[i].first, positions[i].second) }
-        }
-    }
+    pl.lastError?.takeIf { it.isNotEmpty() }?.let { return it }
+    val run = pl.lastRun?.takeIf { it > 0 } ?: return context.getString(R.string.pl_pending)
+    val at = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date((run * 1000).toLong()))
+    return pl.lastCount?.takeIf { it > 0 }?.let { context.getString(R.string.pl_info, it, at) } ?: at
 }

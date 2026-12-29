@@ -1,0 +1,5 @@
+HSPLcom/jannehy/nightshift/**->**(**)**
+Lcom/jannehy/nightshift/**;
+HSPLcoil3/**->**(**)**
+HSPLokhttp3/**->**(**)**
+HSPLkotlinx/serialization/json/**->**(**)**

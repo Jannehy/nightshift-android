@@ -4,9 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.derivedStateOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Drives one of the server's two live logs.
@@ -29,7 +34,9 @@ class JobMonitor(private val session: Session, private val source: Source) {
         val isBusy: Boolean get() = this is Queued || this is Running
     }
 
-    val lines = mutableStateListOf<String>()
+    val lines = mutableStateListOf<LogLine>()
+    /** What went wrong so far; counted when the log changes, not when it is drawn. */
+    val tally by derivedStateOf { LogTally(lines) }
     var state by mutableStateOf<State>(State.Idle)
         private set
     var statusMessage by mutableStateOf<String?>(null)
@@ -40,17 +47,21 @@ class JobMonitor(private val session: Session, private val source: Source) {
         private set
     var queue by mutableStateOf<QueueStatus?>(null)
         private set
-    var errorMessage by mutableStateOf<String?>(null)
+    /** Why a job could not even be started. */
+    var trouble by mutableStateOf<Throwable?>(null)
 
     private var streamJob: Job? = null
     private var pollJob: Job? = null
+    /** Goes up with every job begun here: a log asked for before it is of no use any more. */
+    private var turn = 0
 
     private val api: Api? get() = session.api
 
     /** Runs the given endpoint call and attaches to the job it returns. */
     fun start(makeJob: suspend () -> JobRef) {
         if (state.isBusy) return
-        errorMessage = null
+        turn += 1
+        trouble = null
         lines.clear()
         progress = null
         trackCounter = null
@@ -62,9 +73,11 @@ class JobMonitor(private val session: Session, private val source: Source) {
             } catch (e: ApiException.Unauthorized) {
                 state = State.Idle
                 session.handleUnauthorized()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                state = State.Failed(e.message ?: "")
-                errorMessage = e.message
+                state = State.Failed("")
+                trouble = e
             }
             refreshQueue()
         }
@@ -89,6 +102,8 @@ class JobMonitor(private val session: Session, private val source: Source) {
             } catch (e: ApiException.Unauthorized) {
                 streamJob = null
                 session.handleUnauthorized()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 streamJob = null
                 restore()
@@ -125,19 +140,22 @@ class JobMonitor(private val session: Session, private val source: Source) {
     }
 
     private fun append(line: String) {
-        lines.add(line)
-        while (lines.size > MAX_LINES) lines.removeAt(0)
+        lines.add(LogLine(line))
+        if (lines.size > MAX_LINES) lines.removeRange(0, lines.size - MAX_LINES)
     }
 
     /** Reads the server-side log and, if work is still in flight, keeps polling. */
     suspend fun restore() {
         val client = api ?: return
         try {
+            val asked = turn
             val log = fetchLog(client)
-            applyLogState(log)
+            applyLogState(log, asked)
             if (log.running && streamJob == null) startPolling()
         } catch (e: ApiException.Unauthorized) {
             session.handleUnauthorized()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // A missing log is normal on a fresh server – stay quiet.
         }
@@ -151,9 +169,10 @@ class JobMonitor(private val session: Session, private val source: Source) {
     suspend fun pickUpNext() {
         if (state.isBusy || streamJob != null) return
         val client = api ?: return
-        val log = runCatching { fetchLog(client) }.getOrNull() ?: return
-        if (!log.running) return
-        applyLogState(log)
+        val asked = turn
+        val log = attempt { fetchLog(client) }.getOrNull() ?: return
+        if (!log.running || asked != turn) return
+        applyLogState(log, asked)
         startPolling()
         refreshQueue()
     }
@@ -163,18 +182,27 @@ class JobMonitor(private val session: Session, private val source: Source) {
         Source.NIGHTLY -> client.nightlyLog()
     }
 
-    private fun applyLogState(log: LogState) {
+    private suspend fun applyLogState(log: LogState, asked: Int) {
         // Only adopt the file while no live stream is feeding the view.
-        if (streamJob != null && lines.isNotEmpty()) return
-        val incoming = log.lines.filter { it.isNotEmpty() }
-        lines.clear()
-        lines.addAll(incoming.takeLast(MAX_LINES))
+        if (asked != turn || streamJob != null && lines.isNotEmpty()) return
+        val before = lines.map { it.text }
+        // Usually the log has only grown: what is on the screen stays, and only
+        // the new lines are read.
+        val (grown, fresh) = withContext(Dispatchers.Default) {
+            val incoming = log.lines.filter { it.isNotEmpty() }.takeLast(MAX_LINES)
+            val grown = incoming.size >= before.size && before.isNotEmpty() && incoming.subList(0, before.size) == before
+            grown to incoming.drop(if (grown) before.size else 0).map { LogLine(it) }
+        }
+        val counts = if (log.running) withContext(Dispatchers.Default) { log.counts } else null
+        if (asked != turn || streamJob != null && lines.isNotEmpty()) return
+        if (!grown) lines.clear()
+        lines.addAll(fresh)
         state = when {
             log.failed -> State.Failed("")
             log.finished -> { progress = 1f; State.Finished("") }
             log.running -> {
                 // No stream, so no progress events – read the counts off the log.
-                log.counts?.let {
+                counts?.let {
                     progress = it.fraction
                     trackCounter = "${it.done}/${it.total}"
                 }
@@ -189,16 +217,19 @@ class JobMonitor(private val session: Session, private val source: Source) {
         pollJob = session.scope.launch {
             while (true) {
                 delay(2500)
+                // Nobody is looking: wait until somebody is.
+                session.visible.first { it }
                 val client = api ?: return@launch
-                val log = runCatching { fetchLog(client) }.getOrNull() ?: continue
-                applyLogState(log)
+                val asked = turn
+                val log = attempt { fetchLog(client) }.getOrNull() ?: continue
+                applyLogState(log, asked)
                 if (!log.running) return@launch
             }
         }
     }
 
     suspend fun refreshQueue() {
-        queue = runCatching { api?.queue() }.getOrNull()
+        queue = attempt { api?.queue() }.getOrNull()
     }
 
     /** Detaches from the current job without cancelling server-side work – the
@@ -213,7 +244,8 @@ class JobMonitor(private val session: Session, private val source: Source) {
         progress = null
         statusMessage = null
         trackCounter = null
-        errorMessage = null
+        queue = null
+        trouble = null
     }
 
     companion object {

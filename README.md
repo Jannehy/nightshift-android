@@ -25,6 +25,10 @@ English, German, Spanish, French, Japanese, Polish and Russian, following the
 device language. The accent colour has eight presets, defaulting to the web UI's own orange — bright on dark backgrounds,
 deeper on light ones, the same two tones the day and night themes use.
 
+The app looks and moves like its iPhone sister: a floating glass tab bar, glass
+buttons and sheets, in light and dark. The glass needs Android 12; older phones
+get the same shapes in solid colour.
+
 ## What you need
 
 - A phone with **Android 8.0** (API 26) or newer
@@ -108,4 +112,4 @@ constants for `ui/Mark.kt`, so the two cannot drift apart.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Fonts and symbols come from others: see [NOTICE.md](NOTICE.md).

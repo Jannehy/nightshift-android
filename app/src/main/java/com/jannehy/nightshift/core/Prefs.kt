@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Device-local settings. The password lands in an encrypted store – it exists
@@ -17,7 +19,9 @@ class Prefs(context: Context) {
     val cookies: SharedPreferences =
         context.getSharedPreferences("nightshift-cookies", Context.MODE_PRIVATE)
 
-    private val secret: SharedPreferences = runCatching {
+    /** Opened when it is first needed and never on the main thread: asking the
+     *  phone for its key takes longer than everything else at a start. */
+    private val secret: SharedPreferences by lazy { runCatching {
         val key = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
@@ -30,7 +34,7 @@ class Prefs(context: Context) {
         // A device with a broken keystore should still be usable – it just has
         // to be signed in by hand after the cookie expires.
         context.getSharedPreferences("nightshift-secret-plain", Context.MODE_PRIVATE)
-    }
+    } }
 
     var serverAddress: String
         get() = plain.getString("server", "") ?: ""
@@ -44,16 +48,26 @@ class Prefs(context: Context) {
         get() = plain.getString("accent", Accents.DEFAULT_HEX) ?: Accents.DEFAULT_HEX
         set(value) = plain.edit().putString("accent", value).apply()
 
-    fun password(account: String): String? = secret.getString("password:$account", null)
+    /** The last answer of `/api/me`, so a start can show the pages at once
+     *  and ask the server behind them. */
+    var me: String?
+        get() = plain.getString("me", null)
+        set(value) = plain.edit().putString("me", value).apply()
 
-    fun savePassword(account: String, password: String) {
+    suspend fun password(account: String): String? =
+        withContext(Dispatchers.IO) { secret.getString("password:$account", null) }
+
+    suspend fun savePassword(account: String, password: String) = withContext(Dispatchers.IO) {
         secret.edit().putString("password:$account", password).apply()
     }
 
-    fun clearCredentials() {
-        username?.let { secret.edit().remove("password:$it").apply() }
-        plain.edit().remove("username").apply()
+    suspend fun clearCredentials() {
+        val account = username
+        plain.edit().remove("username").remove("me").apply()
         cookies.edit().clear().apply()
+        if (account != null) withContext(Dispatchers.IO) {
+            secret.edit().remove("password:$account").apply()
+        }
     }
 }
 

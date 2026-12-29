@@ -281,4 +281,25 @@
     <string name="cfg_notifications_cookie_warn_days">Préavis en jours</string>
     <string name="cfg_hint_notifications_cookie_warn_days">Avertissement supplémentaire selon la date d\'expiration. La validité réelle est vérifiée chaque nuit auprès du site.</string>
     <string name="cfg_logging_dir">Dossier des journaux</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">Au moins 4 caractères.</string>
+    <string name="password_for">Modification du mot de passe de %1$s.</string>
+    <string name="songs">Titres</string>
+    <string name="duration">Durée</string>
+    <string name="file">Fichier</string>
+    <string name="sign_out_q">Se déconnecter ?</string>
+    <string name="reset_q">Réinitialiser tous les paramètres ?</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="weekday_at">%1$s à %2$s</string>
+    <string name="custom_colour">Couleur personnalisée</string>
+    <string name="config_footer">Modifier l\'horaire replanifie immédiatement la tâche nocturne. Le chemin de la bibliothèque désigne le système de fichiers du serveur lui-même – dans Docker, c\'est toujours /music.</string>
+    <string name="pl_move_file_too">Mettre aussi le fichier de la playlist de côté</string>
+    <string name="pl_move_file_why">Sans déplacer le fichier, le prochain scan réimporterait la playlist. Il est déplacé dans .geloeschte-playlists, que Navidrome ignore.</string>
+    <string name="clear">Effacer</string>
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="open_setup">Ouvrir la configuration</string>
+    <string name="delete_user_q">Supprimer l’utilisateur « %1$s » ?</string>
+    <string name="remove_sync_q">Retirer « %1$s » de la synchronisation ?</string>
 </resources>

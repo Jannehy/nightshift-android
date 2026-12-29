@@ -284,4 +284,25 @@
     <string name="cfg_notifications_cookie_warn_days">Warn this many days ahead</string>
     <string name="cfg_hint_notifications_cookie_warn_days">Extra warning based on the expiry date. Whether the cookies still work is checked against the site itself, every night.</string>
     <string name="cfg_logging_dir">Log folder</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">At least 4 characters.</string>
+    <string name="password_for">Changing the password for %1$s.</string>
+    <string name="songs">Songs</string>
+    <string name="duration">Duration</string>
+    <string name="file">File</string>
+    <string name="sign_out_q">Sign out?</string>
+    <string name="reset_q">Reset all settings?</string>
+    <string name="reset">Reset</string>
+    <string name="weekday_at">%1$s at %2$s</string>
+    <string name="custom_colour">Custom colour</string>
+    <string name="config_footer">Changing the schedule reschedules the nightly job immediately. The music library path refers to the server\'s own filesystem – in Docker that is always /music.</string>
+    <string name="pl_move_file_too">Move the playlist file aside as well</string>
+    <string name="pl_move_file_why">Without the file, the next scan would import the playlist again. It is moved into .geloeschte-playlists, which Navidrome skips.</string>
+    <string name="clear">Clear</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="open_setup">Open the setup</string>
+    <string name="delete_user_q">Delete user “%1$s”?</string>
+    <string name="remove_sync_q">Remove “%1$s” from sync?</string>
 </resources>

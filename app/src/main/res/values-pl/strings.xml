@@ -281,4 +281,25 @@
     <string name="cfg_notifications_cookie_warn_days">Ostrzegaj z wyprzedzeniem (dni)</string>
     <string name="cfg_hint_notifications_cookie_warn_days">Dodatkowe ostrzeżenie na podstawie daty ważności. To, czy pliki cookie nadal działają, sprawdzane jest co noc bezpośrednio w serwisie.</string>
     <string name="cfg_logging_dir">Folder logów</string>
+
+    <!-- 1.3: the pages of the iPhone app -->
+    <string name="password_min">Co najmniej 4 znaki.</string>
+    <string name="password_for">Zmiana hasła użytkownika %1$s.</string>
+    <string name="songs">Utwory</string>
+    <string name="duration">Czas trwania</string>
+    <string name="file">Plik</string>
+    <string name="sign_out_q">Wylogować?</string>
+    <string name="reset_q">Zresetować wszystkie ustawienia?</string>
+    <string name="reset">Resetuj</string>
+    <string name="weekday_at">%1$s o %2$s</string>
+    <string name="custom_colour">Własny kolor</string>
+    <string name="config_footer">Zmiana harmonogramu od razu przestawia nocne zadanie. Ścieżka biblioteki dotyczy systemu plików samego serwera – w Dockerze to zawsze /music.</string>
+    <string name="pl_move_file_too">Odsuń też plik playlisty</string>
+    <string name="pl_move_file_why">Bez odsunięcia pliku następne skanowanie zaimportowałoby playlistę ponownie. Plik trafia do .geloeschte-playlists, które Navidrome pomija.</string>
+    <string name="clear">Wyczyść</string>
+    <string name="back">Wstecz</string>
+    <string name="close">Zamknij</string>
+    <string name="open_setup">Otwórz konfigurację</string>
+    <string name="delete_user_q">Usunąć użytkownika „%1$s”?</string>
+    <string name="remove_sync_q">Usunąć „%1$s” z synchronizacji?</string>
 </resources>
